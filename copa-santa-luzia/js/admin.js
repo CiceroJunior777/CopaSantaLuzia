@@ -288,7 +288,7 @@
           </form></div>
 
         ${isG ? `<div class="card"><h2>Planejamento rápido</h2>
-          <p class="muted small">Organize os grupos e gere todas as partidas da fase de grupos em uma única operação. O mata-mata será montado com os classificados reais quando a fase terminar.</p>
+          <p class="muted small">Depois de salvar o formato e os critérios acima, organize os grupos e gere todas as partidas da fase de grupos em uma única operação. O mata-mata será montado com os classificados reais quando a fase terminar.</p>
           <div class="stats3" style="margin:10px 0">
             <div class="stat"><b>${Math.floor(n / 4)}</b><span>Grupos</span></div>
             <div class="stat"><b>${Math.floor(n / 4) * t.advance}</b><span>Classificados</span></div>
@@ -698,6 +698,11 @@
       if (!f.start) throw new Error("Informe a data inicial da programação.");
       const existing = D().matches.length;
       if (existing && !confirm(`Já existem ${existing} partidas cadastradas. O novo planejamento substituirá as partidas e eventos associados. Clubes e jogadores serão preservados. Continuar?`)) return;
+      const oldMatchIds = new Set(D().matches.map(m => m.id));
+      const oldEventIds = new Set(D().events.filter(e => oldMatchIds.has(e.match_id)).map(e => e.id));
+      for (const suspension of [...D().suspensions]) {
+        if (suspension.automatic && oldEventIds.has(suspension.event_id)) await Store.remove("suspensions", suspension.id);
+      }
       for (const m of [...D().matches]) await Store.removeMatch(m.id);
       const map = Tournament.drawGroups(teams.map(x => x.id), 4);
       for (const club of teams) await Store.update("teams", club.id, { grp: map[club.id] });
