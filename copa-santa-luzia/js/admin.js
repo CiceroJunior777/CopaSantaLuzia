@@ -287,6 +287,20 @@
             <div style="margin-top:12px"><button class="btn">Salvar formato</button></div>
           </form></div>
 
+        ${isG ? `<div class="card"><h2>Planejamento rápido</h2>
+          <p class="muted small">Organize os grupos e gere todas as partidas da fase de grupos em uma única operação. O mata-mata será montado com os classificados reais quando a fase terminar.</p>
+          <div class="stats3" style="margin:10px 0">
+            <div class="stat"><b>${Math.floor(n / 4)}</b><span>Grupos</span></div>
+            <div class="stat"><b>${Math.floor(n / 4) * t.advance}</b><span>Classificados</span></div>
+            <div class="stat"><b>${Math.floor(n / 4) * t.advance >= 2 ? Tournament.phaseLabel(2 ** Math.ceil(Math.log2(Math.floor(n / 4) * t.advance))) : "—"}</b><span>Chave final</span></div>
+          </div>
+          <p class="muted small">${n >= 4 && n % 4 === 0 ? `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * t.advance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.` : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
+          <form data-form="quick-plan"><div class="form-grid">
+            <label>Data inicial da programação<input type="date" name="start" required></label>
+            <label>Intervalo entre rodadas (dias)<input type="number" name="interval" min="1" value="7" required></label>
+            <button class="btn" ${n >= 4 && n % 4 === 0 ? "" : "disabled"}>⚙️ Planejar campeonato completo</button>
+          </div></form></div>` : ""}
+
         ${isG ? `<div class="card"><h2>2. Critérios de desempate</h2>
           <p class="muted small">Quando clubes empatam em pontos, a ordem abaixo decide. Use as setas para escolher qual é o 1º critério, o próximo e assim por diante.</p>
           <ol class="tb-list">${t.tiebreakers.map((k, i) => `<li class="tb-item"><span class="tb-n">${i + 1}</span>
@@ -677,6 +691,23 @@
       await Store.saveTournament({ format: f.format, advance: int(f.advance) || 2, legs: f.legs || "ida" });
       toast("Formato salvo.");
     },
+    async "quick-plan"(f) {
+      const t = T(), teams = D().teams;
+      const validation = Tournament.validateGroups(teams, 4);
+      if (!validation.ok) throw new Error(validation.msg);
+      if (!f.start) throw new Error("Informe a data inicial da programação.");
+      const existing = D().matches.length;
+      if (existing && !confirm(`Já existem ${existing} partidas cadastradas. O novo planejamento substituirá as partidas e eventos associados. Clubes e jogadores serão preservados. Continuar?`)) return;
+      for (const m of [...D().matches]) await Store.removeMatch(m.id);
+      const map = Tournament.drawGroups(teams.map(x => x.id), 4);
+      for (const club of teams) await Store.update("teams", club.id, { grp: map[club.id] });
+      const matches = Tournament.groupMatches(D().teams, { legs: t.legs, start: f.start, intervalDays: int(f.interval) || 7 });
+      await Store.addMany("matches", matches);
+      await Store.saveTournament({ ko_byes: [] });
+      const groups = Math.ceil(teams.length / 4), qualified = groups * t.advance;
+      const bracket = 2 ** Math.ceil(Math.log2(qualified)), byes = bracket - qualified;
+      toast(`Planejamento concluído: ${groups} grupos, ${matches.length} jogos e ${qualified} classificados. ${byes ? byes + " clube(s) terão folga na etapa preliminar do mata-mata." : "Chaveamento sem folgas."}`);
+    },
     async "gen-group-matches"(f) {
       const t = T(), v = Tournament.validateGroups(D().teams, 4);
       if (!v.ok) throw new Error(v.msg);
@@ -696,11 +727,12 @@
       } else q2 = D().teams.map(x => ({ id: x.id, grp: "", rank: 1, p: 0, sg: 0, gp: 0 }));
       if (q2.length < 2) throw new Error("São necessários ao menos 2 clubes classificados.");
       const r = Tournament.koFirstRound(q2, fromGroups);
-      const ms = Tournament.koMatches(r.pairs, { phase: Tournament.phaseLabel(r.size), phase_no: 1, round: 1 })
+      const firstLabel = r.byes.length ? `Fase preliminar · ${r.pairs.length} confrontos` : Tournament.phaseLabel(r.size);
+      const ms = Tournament.koMatches(r.pairs, { phase: firstLabel, phase_no: 1, round: 1 })
         .map((m, i) => ({ ...m, date: stamp(f.start, i) }));
       await Store.addMany("matches", ms);
       await Store.saveTournament({ ko_byes: r.byes });
-      toast(`${Tournament.phaseLabel(r.size)} gerada.`);
+      toast(`${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto às quartas." : ""}`);
     },
     async "ko-next"(f) {
       const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
