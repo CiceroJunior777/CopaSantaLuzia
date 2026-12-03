@@ -732,7 +732,7 @@
         .map((m, i) => ({ ...m, date: stamp(f.start, i) }));
       await Store.addMany("matches", ms);
       await Store.saveTournament({ ko_byes: r.byes });
-      toast(`${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto às quartas." : ""}`);
+      toast(`${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
     },
     async "ko-next"(f) {
       const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
