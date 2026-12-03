@@ -292,7 +292,7 @@
           <div class="stats3" style="margin:10px 0">
             <div class="stat"><b>${Math.floor(n / 4)}</b><span>Grupos</span></div>
             <div class="stat"><b>${Math.floor(n / 4) * t.advance}</b><span>Classificados</span></div>
-            <div class="stat"><b>${Math.floor(n / 4) * t.advance >= 2 ? Tournament.phaseLabel(2 ** Math.ceil(Math.log2(Math.floor(n / 4) * t.advance))) : "—"}</b><span>Chave final</span></div>
+            <div class="stat"><b>${Math.floor(n / 4) * t.advance >= 2 ? (2 ** Math.ceil(Math.log2(Math.floor(n / 4) * t.advance)) > Math.floor(n / 4) * t.advance ? Tournament.phaseLabel((2 ** Math.ceil(Math.log2(Math.floor(n / 4) * t.advance))) / 2) + " + preliminar" : Tournament.phaseLabel(Math.floor(n / 4) * t.advance)) : "—"}</b><span>Chave final</span></div>
           </div>
           <p class="muted small">${n >= 4 && n % 4 === 0 ? `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * t.advance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.` : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
           <form data-form="quick-plan"><div class="form-grid">
@@ -447,7 +447,7 @@
           const gm = D().matches.filter(m => !Stats.isKO(m)), done = gm.length > 0 && gm.every(m => m.status === "concluido");
           const qs = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
           html += `<div class="card"><h2>2ª fase: mata-mata</h2>
-            <p class="muted">Avançam os <strong>${t.advance} melhores de cada grupo</strong>, pela classificação com os critérios de desempate definidos. Com 2 grupos, o 1º de um grupo enfrenta o 2º do outro.</p>
+            <p class="muted">Avançam os <strong>${t.advance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.</p>
             ${!gm.length ? `<div class="warn">Sorteie os jogos da fase de grupos antes (aba Campeonato).</div>` :
               !done ? `<div class="warn">A fase de grupos ainda não terminou (${gm.filter(m => m.status === "concluido").length}/${gm.length} jogos concluídos). Os classificados abaixo são os atuais.</div>` : ""}
             ${qs.length ? `<div class="table-wrap" style="margin-bottom:12px"><table><thead><tr><th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th></tr></thead><tbody>
