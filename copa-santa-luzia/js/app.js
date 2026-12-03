@@ -119,12 +119,20 @@
       if (champ) html += `<div class="card champion"><div class="trophy">🏆</div><h2 style="margin:4px 0">Campeão</h2>
         <div class="team-cell" style="justify-content:center">${badge(champ)}<strong style="font-size:1.3rem">${esc(champ.name)}</strong></div></div>`;
       if (!phases.length) {
-        html += empty("O mata-mata ainda não foi definido.");
-        if (t.format === "grupos" && D().matches.some(m => Stats.finished(m))) {
+        html += empty("O mata-mata será definido após a conclusão da fase de grupos.");
+        if (t.format === "grupos" && D().matches.some(m => !Stats.isKO(m))) {
           const q = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
-          html += `<div class="card" style="margin-top:14px"><h3>Classificados no momento</h3><p class="muted small">Os ${t.advance} melhor(es) de cada grupo, de acordo com a tabela atual.</p>
-            ${q.map(x => `<div class="team-cell" style="margin:6px 0">${badge(x.team)}<strong>${esc(x.team.name)}</strong>
-              <span class="tag">${x.group ? "Grupo " + esc(x.group) + " · " : ""}${x.pos}º</span></div>`).join("")}</div>`;
+          const groupCount = new Set(D().teams.map(x => x.grp).filter(Boolean)).size;
+          const total = groupCount * t.advance;
+          const bracket = total > 1 ? 2 ** Math.ceil(Math.log2(total)) : 0;
+          const byes = bracket ? bracket - total : 0;
+          const prelimGames = byes ? (total - byes) / 2 : 0;
+          html += `<div class="card" style="margin-top:14px"><h3>Estrutura prevista do mata-mata</h3>
+            <p class="muted small">${total} classificados · ${byes} vaga(s) com folga · ${prelimGames} confronto(s) preliminar(es). A chave será confirmada com a classificação final.</p>
+            ${D().matches.some(m => Stats.finished(m)) ? `<h3>Classificados no momento</h3><p class="muted small">Os ${t.advance} melhor(es) de cada grupo, de acordo com a tabela atual.</p>
+              ${q.map(x => `<div class="team-cell" style="margin:6px 0">${badge(x.team)}<strong>${esc(x.team.name)}</strong>
+                <span class="tag">${x.group ? "Grupo " + esc(x.group) + " · " : ""}${x.pos}º</span></div>`).join("")}` : ""}
+          </div>`;
         }
         return html;
       }
