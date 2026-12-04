@@ -203,7 +203,21 @@
   }
 
   const csvCell = (v) => { v = String(v == null ? "" : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const stamp = (start, i) => { if (!start) return null; const d = new Date(start); d.setHours(d.getHours() + i * 2); return Tournament.fmtLocal(d); };
+  const localDateTimeValue = (value) => {
+    if (!value) return "";
+    if (!/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(value)) return value.slice(0, 16);
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const localDateTimeISO = (value) => value ? new Date(value).toISOString() : null;
+  const stamp = (start, i) => {
+    if (!start) return null;
+    const d = new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(start) ? start + "T00:00:00" : start);
+    if (Number.isNaN(d.getTime())) return null;
+    d.setHours(d.getHours() + i * 2);
+    return Tournament.fmtLocal(d);
+  };
   const cmpMatch = (a, b) => (Number(Stats.isKO(a)) - Number(Stats.isKO(b))) || ((a.phase_no || 0) - (b.phase_no || 0)) ||
     ((a.round || 0) - (b.round || 0)) || String(a.date).localeCompare(String(b.date));
   const roundConflict = (m, round) => !Stats.isKO(m) && D().matches.some(x => x.id !== m.id && !Stats.isKO(x) && x.round === round &&
@@ -233,7 +247,7 @@
     return `<tr>
       <td class="l">${ko ? `<span class="tag">${esc(m.phase)}</span>` :
         `${m.grp ? `<span class="tag">G${esc(m.grp)}</span> ` : ""}<input class="inl n" type="number" min="1" value="${esc(m.round ?? "")}" data-inline="round" data-id="${m.id}" title="Rodada">`}</td>
-      <td class="l"><input class="inl" type="datetime-local" value="${esc((m.date || "").slice(0, 16))}" data-inline="date" data-id="${m.id}"></td>
+      <td class="l"><input class="inl" type="datetime-local" value="${esc(localDateTimeValue(m.date))}" data-inline="date" data-id="${m.id}"></td>
       <td class="l">${esc(team(m.home_id)?.name || "?")} x ${esc(team(m.away_id)?.name || "?")}</td>
       <td><strong>${Stats.started(m) ? esc(m.home_score ?? 0) + " x " + esc(m.away_score ?? 0) : "—"}</strong>${pens}</td>
       <td>${statusPill(m.status)}</td>
@@ -563,7 +577,7 @@
       <form data-form="matchinfo" style="margin-top:14px"><input type="hidden" name="id" value="${id}">
         <div class="form-grid">
           ${ko ? "" : `<label>Rodada<input type="number" name="round" min="1" value="${esc(m.round ?? "")}"></label>`}
-          <label>Data e hora<input type="datetime-local" name="date" value="${esc((m.date || "").slice(0, 16))}"></label>
+          <label>Data e hora<input type="datetime-local" name="date" value="${esc(localDateTimeValue(m.date))}"></label>
           ${ko && st ? `<label>Pênaltis ${esc(h?.short || "mandante")}<input type="number" min="0" name="home_pen" value="${esc(m.home_pen ?? "")}"></label>
             <label>Pênaltis ${esc(a?.short || "visitante")}<input type="number" min="0" name="away_pen" value="${esc(m.away_pen ?? "")}"></label>` : ""}</div>
         <label style="margin-top:10px">Observações do jogo<textarea name="notes" rows="2">${esc(m.notes || "")}</textarea></label>
@@ -976,7 +990,7 @@
       else if (el.dataset.teamgrp) { await Store.update("teams", el.dataset.teamgrp, { grp: el.value }); render(); }
       else if (el.dataset.inline) {
         const m = Store.get("matches", el.dataset.id);
-        if (el.dataset.inline === "date") { await Store.update("matches", m.id, { date: el.value || null }); toast("Data e hora salvas."); }
+        if (el.dataset.inline === "date") { await Store.update("matches", m.id, { date: localDateTimeISO(el.value) }); toast("Data e hora salvas."); }
         else {
           const r = int(el.value);
           if (!r || r < 1) { render(); throw new Error("Informe uma rodada válida."); }
