@@ -136,11 +136,19 @@
     const n = q.length, size = pow2ceil(n), byeCount = size - n;
     const groups = [...new Set(q.map(x => x.grp))].sort();
     const performance = (a, b) => {
-      const keys = ["p", "v", "sg", "gp"];
-      for (const key of keys) if ((Number(b[key]) || 0) !== (Number(a[key]) || 0)) return (Number(b[key]) || 0) - (Number(a[key]) || 0);
-      const fairA = (Number(a.reds) || 0) * 100 + (Number(a.yellows) || 0);
-      const fairB = (Number(b.reds) || 0) * 100 + (Number(b.yellows) || 0);
-      return fairA - fairB || String(a.id).localeCompare(String(b.id));
+      const metric = {
+        wins: x => Number(x.v) || 0,
+        goal_diff: x => Number(x.sg) || 0,
+        goals_for: x => Number(x.gp) || 0,
+        fair_play: x => -((Number(x.reds) || 0) * 100 + (Number(x.yellows) || 0))
+      };
+      const keys = ["p", ...((Array.isArray(a.criteria) ? a.criteria : []).filter(k => metric[k]))];
+      for (const key of keys) {
+        const av = key === "p" ? Number(a.p) || 0 : metric[key](a);
+        const bv = key === "p" ? Number(b.p) || 0 : metric[key](b);
+        if (bv !== av) return bv - av;
+      }
+      return String(a.id).localeCompare(String(b.id));
     };
     const specialFiveGroups = fromGroups && groups.length === 5 && n === 10 &&
       groups.every(g => q.filter(x => x.grp === g).length === 2) && q.every(x => x.rank <= 2);
