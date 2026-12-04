@@ -17,7 +17,7 @@
     const t = T();
     const hasGroups = t.format === "grupos" || D().matches.some(m => !Stats.isKO(m));
     const list = [];
-    if (hasGroups) list.push(["classificacao", "Classificação"]);
+    if (hasGroups) list.push(["classificacao", "Rank dos grupos"], ["ranking", "Ranking geral"]);
     list.push(["jogos", "Jogos"], ["matamata", "Mata-mata"], ["artilharia", "Artilharia"], ["cartoes", "Cartões"],
       ["suspensos", "Suspensos"], ["clubes", "Clubes"], ["avisos", "Avisos"]);
     return list;
@@ -67,6 +67,39 @@
       return (adv ? `<p class="muted small" style="margin-top:0">🟢 Os ${adv} melhor(es) de cada grupo avançam para o mata-mata.</p>` : "") + tables +
         `<div class="card" style="margin-top:16px"><h3>Critérios de desempate</h3><p class="muted small" style="margin:0">Em caso de empate em pontos: ${crit}.</p></div>
         <p class="muted small">P = pontos · J = jogos · V/E/D = vitórias/empates/derrotas · GP/GC = gols pró/contra · SG = saldo de gols</p>`;
+    },
+    ranking() {
+      const t = T();
+      if (t.format !== "grupos" || !t.advance) return empty("O ranking geral fica disponível quando o campeonato estiver no formato de grupos e houver vagas de classificação definidas.");
+      const qualified = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
+      if (!qualified.length) return empty("Ainda não há clubes classificados para compor o ranking.");
+      const metric = {
+        wins: r => r.v,
+        goal_diff: r => r.sg,
+        goals_for: r => r.gp,
+        fair_play: r => -(r.reds * 100 + r.yellows)
+      };
+      const criteria = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(k => metric[k]);
+      qualified.sort((a, b) => {
+        if (b.p !== a.p) return b.p - a.p;
+        for (const key of criteria) {
+          const diff = metric[key](b) - metric[key](a);
+          if (diff) return diff;
+        }
+        return a.team.name.localeCompare(b.team.name);
+      });
+      const rows = qualified.map((r, i) => `<tr class="${i < 6 ? "top" : ""}">
+        <td>${i + 1}</td>
+        <td class="l team-col"><div class="team-cell standings-team">${badge(r.team)}<button class="linkbtn standings-team-name" data-team="${r.team.id}">${esc(r.team.name)}</button></div></td>
+        <td>${esc(r.group || "—")}</td><td>${r.pos}º</td><td class="pts">${r.p}</td><td>${r.j}</td>
+        <td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg > 0 ? "+" : ""}${r.sg}</td>
+      </tr>`).join("");
+      const crit = ["Pontos", ...criteria.map(k => Stats.TB_INFO[k]?.label).filter(Boolean)].join(" · ");
+      return `<p class="muted small" style="margin-top:0">Ranking atualizado automaticamente com os ${qualified.length} clube(s) que ocupam posições de classificação nos grupos. Os seis primeiros aparecem destacados para indicar vaga direta nas quartas, conforme o formato previsto.</p>
+        <div class="table-wrap standings-wrap"><table class="standings-table">
+          <thead><tr><th>#</th><th class="l team-col">Clube</th><th>Grupo</th><th>Pos. grupo</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+        <div class="card" style="margin-top:16px"><h3>Critérios do ranking geral</h3><p class="muted small" style="margin:0">${esc(crit)}. O confronto direto não é aplicado entre clubes de grupos diferentes.</p></div>`;
     },
     jogos() {
       const F = { todos: () => true, ao_vivo: m => m.status === "em_andamento", proximos: m => m.status === "nao_iniciado", encerrados: m => m.status === "concluido" };
