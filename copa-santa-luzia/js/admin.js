@@ -708,29 +708,47 @@
     }
   }
 
-  /* Tela de espera para operações de geração demoradas. */
+  /* Overlay moderno compartilhado pelas ações do painel. */
   const showLoading = async (title, message) => {
     document.getElementById("admin-loading-overlay")?.remove();
+    if (!document.getElementById("admin-loading-style")) {
+      const style = document.createElement("style");
+      style.id = "admin-loading-style";
+      style.textContent = `
+        @keyframes adminLoadingSpin{to{transform:rotate(360deg)}}
+        @keyframes adminLoadingPulse{0%,100%{opacity:.45;transform:scale(.86)}50%{opacity:1;transform:scale(1)}}
+        @keyframes adminLoadingIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        #admin-loading-overlay{font-family:inherit}
+        #admin-loading-overlay .loading-card{animation:adminLoadingIn .24s ease-out}
+        #admin-loading-overlay .loading-dot{animation:adminLoadingPulse 1s ease-in-out infinite}
+        #admin-loading-overlay .loading-dot:nth-child(2){animation-delay:.15s}
+        #admin-loading-overlay .loading-dot:nth-child(3){animation-delay:.3s}
+        @media(prefers-reduced-motion:reduce){#admin-loading-overlay *{animation:none!important}}
+      `;
+      document.head.appendChild(style);
+    }
     const overlay = document.createElement("div");
     overlay.id = "admin-loading-overlay";
     overlay.setAttribute("role", "status");
     overlay.setAttribute("aria-live", "polite");
-    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(7,15,10,.82);backdrop-filter:blur(5px);";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,12,8,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);";
     overlay.innerHTML = `
-      <div style="width:min(360px,100%);padding:30px 24px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#142019;color:#fff;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.4)">
-        <div style="width:44px;height:44px;margin:0 auto 18px;border:4px solid rgba(255,255,255,.18);border-top-color:#35c875;border-radius:50%;animation:adminLoadingSpin .8s linear infinite"></div>
-        <div style="font-size:18px;font-weight:700;margin-bottom:8px">${title}</div>
-        <div style="font-size:13px;line-height:1.5;color:#b8c6bd">${message}</div>
-        <div style="margin-top:18px;font-size:12px;color:#35c875">Aguarde, não feche esta página.</div>
+      <div class="loading-card" style="width:min(390px,100%);padding:32px 28px 26px;border:1px solid rgba(74,222,128,.22);border-radius:24px;background:linear-gradient(145deg,#172b20 0%,#0e1b14 100%);color:#f4fff7;text-align:center;box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)">
+        <div style="position:relative;width:74px;height:74px;margin:0 auto 22px;display:grid;place-items:center">
+          <div style="position:absolute;inset:0;border:3px solid rgba(74,222,128,.13);border-top-color:#22c55e;border-right-color:#86efac;border-radius:50%;animation:adminLoadingSpin .9s linear infinite"></div>
+          <div style="width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#22c55e,#15803d);display:grid;place-items:center;box-shadow:0 8px 24px rgba(34,197,94,.25);font-size:21px">⚽</div>
+        </div>
+        <div style="font-size:19px;font-weight:750;letter-spacing:-.02em;margin-bottom:9px">${title}</div>
+        <div style="font-size:13px;line-height:1.6;color:#b8cabe;max-width:290px;margin:0 auto">${message}</div>
+        <div style="display:flex;justify-content:center;gap:6px;margin:21px 0 13px">
+          <span class="loading-dot" style="width:6px;height:6px;border-radius:50%;background:#4ade80"></span>
+          <span class="loading-dot" style="width:6px;height:6px;border-radius:50%;background:#4ade80"></span>
+          <span class="loading-dot" style="width:6px;height:6px;border-radius:50%;background:#4ade80"></span>
+        </div>
+        <div style="font-size:11px;color:#82a18d">Aguarde enquanto salvamos as alterações</div>
       </div>`;
-    if (!document.getElementById("admin-loading-style")) {
-      const style = document.createElement("style");
-      style.id = "admin-loading-style";
-      style.textContent = "@keyframes adminLoadingSpin{to{transform:rotate(360deg)}}";
-      document.head.appendChild(style);
-    }
     document.body.appendChild(overlay);
-    await new Promise(resolve => requestAnimationFrame(resolve));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   };
   const hideLoading = () => document.getElementById("admin-loading-overlay")?.remove();
 
@@ -941,10 +959,13 @@
       if (n < 4 || n % 4) throw new Error(`Para grupos de 4 clubes o total deve ser múltiplo de 4 (você tem ${n}).`);
       const hasGM = D().matches.some(m => !Stats.isKO(m));
       if (hasGM && !confirm("Já existem jogos da fase de grupos. Sortear novos grupos apaga esses jogos (e gols/cartões). Continuar?")) return;
-      if (hasGM) await deleteGroupMatches();
-      const map = Tournament.drawGroups(D().teams.map(t => t.id), 4);
-      for (const t of D().teams) await Store.update("teams", t.id, { grp: map[t.id] });
-      toast("Grupos sorteados. Agora sorteie os jogos (passo 4).");
+      await showLoading("Sorteando grupos", "Distribuindo os clubes nos grupos e atualizando a configuração do campeonato.");
+      try {
+        if (hasGM) await deleteGroupMatches();
+        const map = Tournament.drawGroups(D().teams.map(t => t.id), 4);
+        for (const t of D().teams) await Store.update("teams", t.id, { grp: map[t.id] });
+        toast("Grupos sorteados. Agora sorteie os jogos (passo 4).");
+      } finally { hideLoading(); }
     },
     "toggle-susp": async (b) => { const s = Store.get("suspensions", b.dataset.id); await Store.update("suspensions", s.id, { active: !s.active }); },
     "del-susp": async (b) => { await Store.remove("suspensions", b.dataset.id); },
@@ -971,8 +992,18 @@
     const g = e.target.closest("[data-goto]");
     if (g) { current = g.dataset.goto; render(); window.scrollTo({ top: 0 }); return; }
     const b = e.target.closest("[data-act]"); if (!b || !actions[b.dataset.act]) return;
-    try { await actions[b.dataset.act](b); render(); }
-    catch (err) { toast(err.message || "Erro", true); }
+    const action = b.dataset.act;
+    const loadingActions = {
+      "tb-up": ["Salvando critérios", "Atualizando a prioridade dos critérios de desempate."],
+      "tb-down": ["Salvando critérios", "Atualizando a prioridade dos critérios de desempate."],
+      "tb-reset": ["Restaurando critérios", "Aplicando a ordem padrão dos critérios de desempate."]
+    };
+    try {
+      if (loadingActions[action]) await showLoading(...loadingActions[action]);
+      await actions[action](b);
+      render();
+    } catch (err) { toast(err.message || "Erro", true); }
+    finally { if (loadingActions[action]) hideLoading(); }
   });
 
   /* ============ Campos que salvam ao mudar ============ */
