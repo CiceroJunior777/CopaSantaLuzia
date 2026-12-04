@@ -12,7 +12,7 @@
   };
   const groupName = (i) => String.fromCharCode(65 + i);
   const pad = (n) => String(n).padStart(2, "0");
-  const fmtLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const fmtLocal = (d) => d.toISOString();
   const pow2ceil = (n) => { let p = 1; while (p < n) p *= 2; return p; };
 
   /* ---- Grupos ---- */
