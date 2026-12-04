@@ -296,8 +296,7 @@
           </div>
           <p class="muted small">${n >= 4 && n % 4 === 0 ? `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * t.advance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.` : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
           <form data-form="quick-plan"><div class="form-grid">
-            <label>Data inicial da programação<input type="date" name="start" required></label>
-            <label>Intervalo entre rodadas (dias)<input type="number" name="interval" min="1" value="7" required></label>
+            <label>Primeiro domingo da programação<input type="date" name="start" required></label>
             <button class="btn" ${n >= 4 && n % 4 === 0 ? "" : "disabled"}>⚙️ Planejar campeonato completo</button>
           </div></form></div>` : ""}
 
@@ -317,10 +316,9 @@
           ${groupBoxes ? `<div class="groups-grid">${groupBoxes}</div>` : ""}</div>
 
         <div class="card"><h2>4. Jogos da fase de grupos</h2>
-          <p class="muted small">O sorteio agenda até 4 jogos por dia, nos horários 08:00, 10:00, 14:00 e 16:00. Todo clube que jogar terá o dia seguinte de descanso. Modo atual: <strong>${t.legs === "ida" ? "só ida" : "ida e volta"}</strong> (altere no passo 1).</p>
+          <p class="muted small">O sorteio agenda aos domingos: 4 jogos por domingo (08:00, 10:00, 14:00 e 16:00). Cada equipe terá pelo menos um domingo de descanso entre partidas. Na fase de ida com 5 grupos, o último domingo terá 2 jogos. Modo atual: <strong>${t.legs === "ida" ? "só ida" : "ida e volta"}</strong> (altere no passo 1).</p>
           <form data-form="gen-group-matches"><div class="form-grid">
-            <label>Data inicial da programação<input type="date" name="start" required></label>
-            <label>Intervalo entre rodadas (dias)<input type="number" name="interval" min="1" value="7" required></label>
+            <label>Primeiro domingo da programação<input type="date" name="start" required></label>
             <button class="btn" ${v.ok ? "" : "disabled"}>🎲 Sortear jogos</button></div></form>
           ${v.ok ? "" : `<p class="muted small" style="margin:8px 0 0">Defina os grupos (cada um com 4 clubes) para liberar o sorteio.</p>`}</div>`
         : `<div class="card"><h2>2. Chaveamento</h2><p class="muted">Neste formato os clubes entram direto na chave. Sorteie os confrontos na aba <strong>Mata-mata</strong>.</p>
@@ -716,7 +714,7 @@
       for (const m of [...D().matches]) await Store.removeMatch(m.id);
       const map = Tournament.drawGroups(teams.map(x => x.id), 4);
       for (const club of teams) await Store.update("teams", club.id, { grp: map[club.id] });
-      const matches = Tournament.groupMatches(D().teams, { legs: t.legs, start: f.start, intervalDays: int(f.interval) || 7 });
+      const matches = Tournament.groupMatches(D().teams, { legs: t.legs, start: f.start, intervalDays: 7 });
       await Store.addMany("matches", matches);
       await Store.saveTournament({ ko_byes: [] });
       const groups = Math.ceil(teams.length / 4), qualified = groups * t.advance;
@@ -730,7 +728,7 @@
       const existing = D().matches.filter(m => !Stats.isKO(m));
       if (existing.length && !confirm(`Já existem ${existing.length} jogos da fase de grupos. Sortear de novo apaga esses jogos e seus gols/cartões. Continuar?`)) return;
       await deleteGroupMatches();
-      const ms = Tournament.groupMatches(D().teams, { legs: t.legs, start: f.start, intervalDays: int(f.interval) || 7 });
+      const ms = Tournament.groupMatches(D().teams, { legs: t.legs, start: f.start, intervalDays: 7 });
       await Store.addMany("matches", ms);
       toast(`${ms.length} jogos sorteados em ${Math.max(...ms.map(m => m.round))} rodada(s).`);
     },
