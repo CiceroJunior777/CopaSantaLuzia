@@ -205,7 +205,7 @@
   const csvCell = (v) => { v = String(v == null ? "" : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const localDateTimeValue = (value) => {
     if (!value) return "";
-    if (!/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(value)) return value.slice(0, 16);
+    if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(value)) return value.slice(0, 16);
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return "";
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -213,7 +213,7 @@
   const localDateTimeISO = (value) => value ? new Date(value).toISOString() : null;
   const stamp = (start, i) => {
     if (!start) return null;
-    const d = new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(start) ? start + "T00:00:00" : start);
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(start) ? start + "T00:00:00" : start);
     if (Number.isNaN(d.getTime())) return null;
     d.setHours(d.getHours() + i * 2);
     return Tournament.fmtLocal(d);
