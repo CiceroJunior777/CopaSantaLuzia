@@ -148,7 +148,7 @@
         const bv = key === "p" ? Number(b.p) || 0 : metric[key](b);
         if (bv !== av) return bv - av;
       }
-      return String(a.id).localeCompare(String(b.id));
+      return String(a.name || a.id).localeCompare(String(b.name || b.id), "pt-BR");
     };
     const specialFiveGroups = fromGroups && groups.length === 5 && n === 10 &&
       groups.every(g => q.filter(x => x.grp === g).length === 2) && q.every(x => x.rank <= 2);
