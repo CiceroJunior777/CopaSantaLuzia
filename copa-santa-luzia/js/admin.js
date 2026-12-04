@@ -446,12 +446,22 @@
         if (t.format === "grupos") {
           const gm = D().matches.filter(m => !Stats.isKO(m)), done = gm.length > 0 && gm.every(m => m.status === "concluido");
           const qs = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
+          const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
+          const fiveByFour = groupNames.length === 5 && t.advance === 2 &&
+            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && qs.length === 10;
+          const rankMetric = { wins: r => r.v, goal_diff: r => r.sg, goals_for: r => r.gp, fair_play: r => -(r.reds * 100 + r.yellows) };
+          const rankCriteria = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(k => rankMetric[k]);
+          const rankedQs = [...qs].sort((a, b) => {
+            if (b.p !== a.p) return b.p - a.p;
+            for (const key of rankCriteria) { const diff = rankMetric[key](b) - rankMetric[key](a); if (diff) return diff; }
+            return a.team.name.localeCompare(b.team.name);
+          });
           html += `<div class="card"><h2>2ª fase: mata-mata</h2>
-            <p class="muted">Avançam os <strong>${t.advance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.</p>
+            <p class="muted">${fiveByFour ? "Com cinco grupos de quatro e dois classificados por grupo, os 10 clubes entram em um ranking geral: os seis primeiros avançam direto às quartas; 7º x 10º e 8º x 9º disputam as duas vagas restantes." : `Avançam os <strong>${t.advance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
             ${!gm.length ? `<div class="warn">Sorteie os jogos da fase de grupos antes (aba Campeonato).</div>` :
               !done ? `<div class="warn">A fase de grupos ainda não terminou (${gm.filter(m => m.status === "concluido").length}/${gm.length} jogos concluídos). Os classificados abaixo são os atuais.</div>` : ""}
-            ${qs.length ? `<div class="table-wrap" style="margin-bottom:12px"><table><thead><tr><th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th></tr></thead><tbody>
-              ${qs.map(x => `<tr><td class="l">${esc(x.group || "—")}</td><td>${x.pos}º</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td></tr>`).join("")}</tbody></table></div>` : ""}
+            ${qs.length ? `<div class="table-wrap" style="margin-bottom:12px"><table><thead><tr>${fiveByFour ? "<th>Rank</th>" : ""}<th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th>${fiveByFour ? "<th>Situação</th>" : ""}</tr></thead><tbody>
+              ${(fiveByFour ? rankedQs : qs).map((x, i) => `<tr class="${fiveByFour && i < 6 ? "top" : ""}">${fiveByFour ? `<td>${i + 1}º</td>` : ""}<td class="l">${esc(x.group || "—")}</td><td>${x.pos}º</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td>${fiveByFour ? `<td>${i < 6 ? "Direto às quartas" : "Fase preliminar"}</td>` : ""}</tr>`).join("")}</tbody></table></div>` : ""}
             ${gm.length ? startForm("ko-first", "Gerar 1ª fase do mata-mata") : ""}</div>`;
         } else {
           html += `<div class="card"><h2>Mata-mata direto</h2>
@@ -728,7 +738,7 @@
       const t = T(); let q2, fromGroups = false;
       if (t.format === "grupos") {
         fromGroups = true;
-        q2 = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance).map(x => ({ id: x.team.id, grp: x.group, rank: x.pos, p: x.p, sg: x.sg, gp: x.gp }));
+        q2 = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance).map(x => ({ id: x.team.id, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows }));
       } else q2 = D().teams.map(x => ({ id: x.id, grp: "", rank: 1, p: 0, sg: 0, gp: 0 }));
       if (q2.length < 2) throw new Error("São necessários ao menos 2 clubes classificados.");
       const r = Tournament.koFirstRound(q2, fromGroups);
