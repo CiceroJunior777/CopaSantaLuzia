@@ -738,7 +738,7 @@
       const t = T(); let q2, fromGroups = false;
       if (t.format === "grupos") {
         fromGroups = true;
-        q2 = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance).map(x => ({ id: x.team.id, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows }));
+        q2 = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance).map(x => ({ id: x.team.id, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows, criteria: t.tiebreakers }));
       } else q2 = D().teams.map(x => ({ id: x.id, grp: "", rank: 1, p: 0, sg: 0, gp: 0 }));
       if (q2.length < 2) throw new Error("São necessários ao menos 2 clubes classificados.");
       const r = Tournament.koFirstRound(q2, fromGroups);
