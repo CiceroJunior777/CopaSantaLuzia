@@ -56,37 +56,72 @@
     status: "nao_iniciado", notes: "", ...o
   });
 
-  /* Sorteia os confrontos e agenda até 4 partidas por dia.
-     Cada clube precisa descansar pelo menos um dia entre partidas. */
-  function groupMatches(teams, { legs = "ida", start = null, intervalDays = 7 } = {}) {
-    const gap = Math.max(1, Number(intervalDays) || 7);
+  /* Agenda os grupos aos domingos: 4 jogos por domingo e descanso
+     de pelo menos um domingo entre partidas de cada equipe.
+     Com 5 grupos, a fase de ida fecha com 2 jogos no último domingo. */
+  function groupMatches(teams, { legs = "ida", start = null } = {}) {
     const groups = {};
     teams.forEach(t => { if (t.grp) (groups[t.grp] = groups[t.grp] || []).push(t.id); });
     const names = Object.keys(groups).sort();
     const per = {};
-    const roundTotals = new Map();
     names.forEach(g => {
       let rounds = roundRobin(shuffle(groups[g]));
       if (legs === "ida-volta") rounds = rounds.concat(rounds.map(r => r.map(([a, b]) => [b, a])));
       per[g] = rounds;
-      rounds.forEach((games, i) => roundTotals.set(g + "|" + (i + 1), games.length));
     });
 
+    const firstDay = start ? new Date(start.length === 10 ? start + "T00:00:00" : start) : null;
+    if (firstDay && Number.isNaN(firstDay.getTime())) throw new Error("Data inicial inválida.");
+    if (firstDay && firstDay.getDay() !== 0) throw new Error("A data inicial precisa ser um domingo.");
+
+    const out = [];
+    const times = ["08:00", "10:00", "14:00", "16:00"];
+    if (names.length === 5 && ["A", "B", "C", "D", "E"].every(g => names.includes(g))) {
+      const idaPattern = [["A", "B"], ["C", "D"], ["E", "A"], ["B", "C"], ["D", "E"], ["A", "B"], ["C", "D"], ["E"]];
+      const returnPattern = [
+        ["A", "B"], ["C", "D"], ["E", "A"], ["B", "C"], ["D", "E"],
+        ["A", "B"], ["C", "D"], ["E", "A"], ["B", "C"], ["D", "E"],
+        ["A", "B"], ["C", "D"], ["E", "A"], ["B", "C"], ["D", "E"]
+      ];
+      const pattern = legs === "ida-volta" ? returnPattern : idaPattern;
+      const nextRound = new Map(names.map(g => [g, 0]));
+      pattern.forEach((dayGroups, dayIndex) => {
+        const dayGames = [];
+        dayGroups.forEach(g => {
+          const roundIndex = nextRound.get(g);
+          const games = per[g][roundIndex];
+          if (!games) throw new Error("Não foi possível montar o calendário dos grupos.");
+          games.forEach(([h, a]) => dayGames.push({ grp: g, round: roundIndex + 1, h, a }));
+          nextRound.set(g, roundIndex + 1);
+        });
+        dayGames.forEach((game, slot) => {
+          let date = null;
+          if (firstDay) {
+            const d = new Date(firstDay);
+            d.setDate(d.getDate() + dayIndex * 7);
+            const [hh, mm] = times[slot].split(":").map(Number);
+            d.setHours(hh, mm, 0, 0);
+            date = fmtLocal(d);
+          }
+          out.push(baseMatch({ grp: game.grp, round: game.round, date, home_id: game.h, away_id: game.a }));
+        });
+      });
+      return out;
+    }
+
+    /* Para formatos diferentes de 5 grupos, mantém a geração anterior,
+       mas em datas semanais a partir do domingo informado. */
     const pending = [];
+    const roundTotals = new Map();
+    names.forEach(g => per[g].forEach((games, i) => {
+      roundTotals.set(g + "|" + (i + 1), games.length);
+      games.forEach(([h, a]) => pending.push({ grp: g, h, a, round: i + 1 }));
+    }));
     const nextRound = new Map(names.map(g => [g, 1]));
     const roundScheduled = new Map();
     const nextRoundDay = new Map(names.map(g => [g, 0]));
-    names.forEach(g => per[g].forEach((games, i) => games.forEach(([h, a]) =>
-      pending.push({ grp: g, h, a, round: i + 1 })
-    )));
-
-    const times = ["08:00", "10:00", "14:00", "16:00"];
     const lastPlayed = new Map();
-    const out = [];
     let dayOffset = 0;
-    const firstDay = start ? new Date(start.length === 10 ? start + "T00:00:00" : start) : null;
-    if (firstDay && Number.isNaN(firstDay.getTime())) throw new Error("Data inicial inválida.");
-
     while (pending.length) {
       const playedToday = new Set();
       let slot = 0;
@@ -103,7 +138,7 @@
         let date = null;
         if (firstDay) {
           const d = new Date(firstDay);
-          d.setDate(d.getDate() + dayOffset);
+          d.setDate(d.getDate() + dayOffset * 7);
           const [hh, mm] = times[slot].split(":").map(Number);
           d.setHours(hh, mm, 0, 0);
           date = fmtLocal(d);
@@ -116,7 +151,7 @@
         roundScheduled.set(key, count);
         if (count === roundTotals.get(key)) {
           nextRound.set(game.grp, game.round + 1);
-          nextRoundDay.set(game.grp, dayOffset + gap);
+          nextRoundDay.set(game.grp, dayOffset + 2);
         }
         slot++;
       }
