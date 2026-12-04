@@ -694,6 +694,32 @@
     }
   }
 
+  /* Tela de espera para operações de geração demoradas. */
+  const showLoading = async (title, message) => {
+    document.getElementById("admin-loading-overlay")?.remove();
+    const overlay = document.createElement("div");
+    overlay.id = "admin-loading-overlay";
+    overlay.setAttribute("role", "status");
+    overlay.setAttribute("aria-live", "polite");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(7,15,10,.82);backdrop-filter:blur(5px);";
+    overlay.innerHTML = `
+      <div style="width:min(360px,100%);padding:30px 24px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#142019;color:#fff;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.4)">
+        <div style="width:44px;height:44px;margin:0 auto 18px;border:4px solid rgba(255,255,255,.18);border-top-color:#35c875;border-radius:50%;animation:adminLoadingSpin .8s linear infinite"></div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:8px">${title}</div>
+        <div style="font-size:13px;line-height:1.5;color:#b8c6bd">${message}</div>
+        <div style="margin-top:18px;font-size:12px;color:#35c875">Aguarde, não feche esta página.</div>
+      </div>`;
+    if (!document.getElementById("admin-loading-style")) {
+      const style = document.createElement("style");
+      style.id = "admin-loading-style";
+      style.textContent = "@keyframes adminLoadingSpin{to{transform:rotate(360deg)}}";
+      document.head.appendChild(style);
+    }
+    document.body.appendChild(overlay);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  };
+  const hideLoading = () => document.getElementById("admin-loading-overlay")?.remove();
+
   const handlers = {
     async format(f) {
       await Store.saveTournament({ format: f.format, advance: int(f.advance) || 2, legs: f.legs || "ida" });
@@ -706,6 +732,8 @@
       if (!f.start) throw new Error("Informe a data inicial da programação.");
       const existing = D().matches.length;
       if (existing && !confirm(`Já existem ${existing} partidas cadastradas. O novo planejamento substituirá as partidas e eventos associados. Clubes e jogadores serão preservados. Continuar?`)) return;
+      await showLoading("Planejando campeonato", "Sorteando os grupos e organizando todos os jogos aos domingos.");
+      try {
       const oldMatchIds = new Set(D().matches.map(m => m.id));
       const oldEventIds = new Set(D().events.filter(e => oldMatchIds.has(e.match_id)).map(e => e.id));
       for (const suspension of [...D().suspensions]) {
@@ -720,6 +748,7 @@
       const groups = Math.ceil(teams.length / 4), qualified = groups * t.advance;
       const bracket = 2 ** Math.ceil(Math.log2(qualified)), byes = bracket - qualified;
       toast(`Planejamento concluído: ${groups} grupos, ${matches.length} jogos e ${qualified} classificados. ${byes ? byes + " clube(s) terão folga na etapa preliminar do mata-mata." : "Chaveamento sem folgas."}`);
+      } finally { hideLoading(); }
     },
     async "gen-group-matches"(f) {
       const t = T(), v = Tournament.validateGroups(D().teams, 4);
@@ -727,10 +756,13 @@
       if (!f.start) throw new Error("Informe a data inicial da programação.");
       const existing = D().matches.filter(m => !Stats.isKO(m));
       if (existing.length && !confirm(`Já existem ${existing.length} jogos da fase de grupos. Sortear de novo apaga esses jogos e seus gols/cartões. Continuar?`)) return;
+      await showLoading("Sorteando jogos", "Montando a tabela e distribuindo as partidas com descanso entre domingos.");
+      try {
       await deleteGroupMatches();
       const ms = Tournament.groupMatches(D().teams, { legs: t.legs, start: f.start, intervalDays: 7 });
       await Store.addMany("matches", ms);
       toast(`${ms.length} jogos sorteados em ${Math.max(...ms.map(m => m.round))} rodada(s).`);
+      } finally { hideLoading(); }
     },
     async "ko-first"(f) {
       const t = T(); let q2, fromGroups = false;
@@ -739,6 +771,8 @@
         q2 = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance).map(x => ({ id: x.team.id, name: x.team.name, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows, criteria: t.tiebreakers }));
       } else q2 = D().teams.map(x => ({ id: x.id, grp: "", rank: 1, p: 0, sg: 0, gp: 0 }));
       if (q2.length < 2) throw new Error("São necessários ao menos 2 clubes classificados.");
+      await showLoading("Criando chaveamento", "Calculando a classificação geral e montando os confrontos do mata-mata.");
+      try {
       const r = Tournament.koFirstRound(q2, fromGroups);
       const firstLabel = r.byes.length ? `Fase preliminar · ${r.pairs.length} confrontos` : Tournament.phaseLabel(r.size);
       const ms = Tournament.koMatches(r.pairs, { phase: firstLabel, phase_no: 1, round: 1 })
@@ -746,6 +780,7 @@
       await Store.addMany("matches", ms);
       await Store.saveTournament({ ko_byes: r.byes });
       toast(`${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
+      } finally { hideLoading(); }
     },
     async "ko-next"(f) {
       const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
