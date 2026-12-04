@@ -134,25 +134,35 @@
      senão, sorteio puro. Se o nº de clubes não for potência de 2, os melhores recebem "bye". */
   function koFirstRound(q, fromGroups) {
     const n = q.length, size = pow2ceil(n), byeCount = size - n;
+    const groups = [...new Set(q.map(x => x.grp))].sort();
+    const performance = (a, b) => {
+      const keys = ["p", "v", "sg", "gp"];
+      for (const key of keys) if ((Number(b[key]) || 0) !== (Number(a[key]) || 0)) return (Number(b[key]) || 0) - (Number(a[key]) || 0);
+      const fairA = (Number(a.reds) || 0) * 100 + (Number(a.yellows) || 0);
+      const fairB = (Number(b.reds) || 0) * 100 + (Number(b.yellows) || 0);
+      return fairA - fairB || String(a.id).localeCompare(String(b.id));
+    };
+    const specialFiveGroups = fromGroups && groups.length === 5 && n === 10 &&
+      groups.every(g => q.filter(x => x.grp === g).length === 2) && q.every(x => x.rank <= 2);
     const seeds = fromGroups
-      ? [...q].sort((a, b) => a.rank - b.rank || b.p - a.p || b.sg - a.sg || b.gp - a.gp)
+      ? [...q].sort(specialFiveGroups ? performance : (a, b) => a.rank - b.rank || performance(a, b))
       : shuffle(q);
     const byes = seeds.slice(0, byeCount).map(x => x.id);
     const playing = seeds.slice(byeCount);
-    const groups = [...new Set(q.map(x => x.grp))].sort();
     const cross = fromGroups && byeCount === 0 && groups.length >= 2 && groups.length % 2 === 0 &&
       q.length === groups.length * 2 && q.every(x => x.rank <= 2);
     const pairs = [];
-    if (cross) {
+    if (specialFiveGroups) {
+      pairs.push([playing[0].id, playing[3].id], [playing[1].id, playing[2].id]);
+    } else if (cross) {
       const get = (g, r) => q.find(x => x.grp === g && x.rank === r).id;
       for (let i = 0; i < groups.length; i += 2) {
         const A = groups[i], B = groups[i + 1];
-        pairs.push([get(A, 1), get(B, 2)], [get(B, 1), get(A, 2)]);   // 1º de um grupo x 2º do outro
+        pairs.push([get(A, 1), get(B, 2)], [get(B, 1), get(A, 2)]);
       }
     } else {
       for (let i = 0; i < playing.length / 2; i++) pairs.push([playing[i].id, playing[playing.length - 1 - i].id]);
       if (fromGroups) {
-        /* evita reencontro de clubes do mesmo grupo na 1ª fase, quando possível */
         const gOf = (id) => (q.find(x => x.id === id) || {}).grp;
         pairs.forEach((p, i) => {
           if (gOf(p[0]) !== gOf(p[1])) return;
@@ -163,7 +173,7 @@
         });
       }
     }
-    return { pairs, byes, size };
+    return { pairs, byes, size, seeds };
   }
 
   /* Fases seguintes: vencedores (e clubes que folgaram). */
