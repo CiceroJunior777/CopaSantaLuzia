@@ -295,7 +295,7 @@
             </div>
             <div class="form-grid only-groups" style="margin-top:12px" ${isG ? "" : "hidden"}>
               <label>Clubes por grupo<input value="4 (fixo)" disabled></label>
-              <label>Classificam por grupo<select name="advance"><option value="2" ${t.advance === 2 ? "selected" : ""}>Os 2 melhores</option><option value="1" ${t.advance === 1 ? "selected" : ""}>Só o 1º colocado</option></select></label>
+              <label>Classificam por grupo<select name="advance"><option value="3" ${(D().teams.length === 20 || t.advance === 3) ? "selected" : ""}>Os 3 melhores</option><option value="2" ${D().teams.length !== 20 && t.advance === 2 ? "selected" : ""}>Os 2 melhores</option><option value="1" ${D().teams.length !== 20 && t.advance === 1 ? "selected" : ""}>Só o 1º colocado</option></select></label>
               <label>Jogos da fase de grupos<select name="legs"><option value="ida" ${t.legs === "ida" ? "selected" : ""}>Só ida</option><option value="ida-volta" ${t.legs === "ida-volta" ? "selected" : ""}>Ida e volta</option></select></label>
             </div>
             <div style="margin-top:12px"><button class="btn">Salvar formato</button></div>
@@ -457,10 +457,12 @@
       if (!phases.length) {
         if (t.format === "grupos") {
           const gm = D().matches.filter(m => !Stats.isKO(m)), done = gm.length > 0 && gm.every(m => m.status === "concluido");
-          const qs = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
           const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
-          const twentyTeams = D().teams.length === 20 && groupNames.length === 5 && t.advance === 3 &&
-            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && qs.length === 15;
+          const isTwentyFormat = D().teams.length === 20 && groupNames.length === 5 &&
+            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+          const advanceCount = isTwentyFormat ? 3 : t.advance;
+          const qs = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount);
+          const twentyTeams = isTwentyFormat && qs.length === 15;
           const fourGroups = D().teams.length === 16 && groupNames.length === 4 &&
             groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && t.advance === 2 && qs.length === 8;
           const rankMetric = { wins: r => r.v, goal_diff: r => r.sg, goals_for: r => r.gp, fair_play: r => -((Number(r.reds) || 0) * 100 + (Number(r.yellows) || 0)) };
@@ -805,15 +807,18 @@
     },
     async "ko-first"(f) {
       const t = T(); let q2, fromGroups = false;
+      const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
+      const isTwentyFormat = D().teams.length === 20 && groupNames.length === 5 &&
+        groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+      const advanceCount = isTwentyFormat ? 3 : t.advance;
       if (t.format === "grupos") {
         fromGroups = true;
-        q2 = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance).map(x => ({ id: x.team.id, name: x.team.name, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows, criteria: t.tiebreakers }));
+        q2 = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount).map(x => ({ id: x.team.id, name: x.team.name, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows, criteria: t.tiebreakers }));
       } else q2 = D().teams.map(x => ({ id: x.id, grp: "", rank: 1, p: 0, sg: 0, gp: 0 }));
       if (q2.length < 2) throw new Error("São necessários ao menos 2 clubes classificados.");
       await showLoading("Criando chaveamento", "Calculando a classificação geral e montando os confrontos do mata-mata.");
       try {
-      const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
-      const isTwenty = fromGroups && D().teams.length === 20 && groupNames.length === 5 && t.advance === 3 &&
+      const isTwenty = fromGroups && D().teams.length === 20 && groupNames.length === 5 &&
         groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && q2.length === 15;
       let r;
       if (isTwenty) {
