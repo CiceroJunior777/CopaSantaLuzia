@@ -832,6 +832,7 @@
           for (const key of (Array.isArray(t.tiebreakers) ? t.tiebreakers : [])) if (metrics[key]) { const diff = metrics[key](b) - metrics[key](a); if (diff) return diff; }
           return String(a.name || a.id).localeCompare(String(b.name || b.id), "pt-BR");
         };
+        q2.sort(compare);
         const fourths = Stats.standingsByGroup(D(), rules, t.tiebreakers).map(g => {
           const row = g.rows.find(x => x.pos === 4);
           return row ? { id: row.team.id, name: row.team.name, grp: g.group, p: row.p, v: row.v, sg: row.sg, gp: row.gp, reds: row.reds, yellows: row.yellows } : null;
