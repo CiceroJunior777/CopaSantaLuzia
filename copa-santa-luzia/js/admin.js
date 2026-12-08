@@ -308,9 +308,9 @@
           <div class="stats3" style="margin:10px 0">
             <div class="stat"><b>${Math.floor(n / 4)}</b><span>Grupos</span></div>
             <div class="stat"><b>${Math.floor(n / 4) * autoAdvance}</b><span>Classificados</span></div>
-            <div class="stat"><b>${Math.floor(n / 4) * autoAdvance >= 2 ? (2 ** Math.ceil(Math.log2(Math.floor(n / 4) * autoAdvance)) > Math.floor(n / 4) * autoAdvance ? Tournament.phaseLabel((2 ** Math.ceil(Math.log2(Math.floor(n / 4) * autoAdvance))) / 2) + " + preliminar" : Tournament.phaseLabel(Math.floor(n / 4) * autoAdvance)) : "—"}</b><span>Chave final</span></div>
+            <div class="stat"><b>${n === 20 ? "Repescagem + oitavas" : Math.floor(n / 4) * autoAdvance >= 2 ? (2 ** Math.ceil(Math.log2(Math.floor(n / 4) * autoAdvance)) > Math.floor(n / 4) * autoAdvance ? Tournament.phaseLabel((2 ** Math.ceil(Math.log2(Math.floor(n / 4) * autoAdvance))) / 2) + " + preliminar" : Tournament.phaseLabel(Math.floor(n / 4) * autoAdvance)) : "—"}</b><span>Chave final</span></div>
           </div>
-          <p class="muted small">${n >= 4 && n % 4 === 0 ? `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * autoAdvance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.` : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
+          <p class="muted small">${n >= 4 && n % 4 === 0 ? (n === 20 ? "Com 20 clubes, os 3 primeiros de cada grupo avançam e os dois melhores quartos colocados disputam a repescagem pela 16ª vaga." : `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * autoAdvance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.`) : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
           <form data-form="quick-plan"><div class="form-grid">
             <label>Primeiro domingo da programação<input type="date" name="start" required></label>
             <button class="btn" ${n >= 4 && n % 4 === 0 ? "" : "disabled"}>⚙️ Planejar campeonato completo</button>
@@ -467,7 +467,7 @@
           const qs = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount);
           const twentyTeams = isTwentyFormat && qs.length === 15;
           const fourGroups = D().teams.length === 16 && groupNames.length === 4 &&
-            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && t.advance === 2 && qs.length === 8;
+            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && qs.length === 8;
           const rankMetric = { wins: r => r.v, goal_diff: r => r.sg, goals_for: r => r.gp, fair_play: r => -((Number(r.reds) || 0) * 100 + (Number(r.yellows) || 0)) };
           const rankCriteria = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(k => rankMetric[k]);
           const compareOverall = (a, b) => {
