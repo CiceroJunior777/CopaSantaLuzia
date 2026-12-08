@@ -110,7 +110,7 @@
         <td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg > 0 ? "+" : ""}${r.sg}</td>
       </tr>`).join("");
       const crit = ["Pontos", ...criteria.map(k => Stats.TB_INFO[k]?.label).filter(Boolean)].join(" · ");
-      const fourthRows = fourths.map((r, i) => `<tr class="${i < 2 ? "top" : ""}"><td>${i + 1}</td><td class="l team-col"><div class="team-cell standings-team">${badge(r.team)}<button class="linkbtn standings-team-name" data-team="${r.team.id}">${esc(r.team.name)}</button></div></td><td>${esc(r.group || "—")}</td><td>4º</td><td class="pts">${r.p}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg > 0 ? "+" : ""}${r.sg}</td></tr>`).join("");
+      const fourthRows = fourths.map((r, i) => `<tr class="${i < 2 ? "repechage-top" : ""}"><td>${i + 1}</td><td class="l team-col"><div class="team-cell standings-team">${badge(r.team)}<button class="linkbtn standings-team-name" data-team="${r.team.id}">${esc(r.team.name)}</button></div></td><td>${esc(r.group || "—")}</td><td>4º</td><td class="pts">${r.p}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg > 0 ? "+" : ""}${r.sg}</td></tr>`).join("");
       const intro = isTwentyFormat
         ? "Ranking dos 15 classificados: os 1º, 2º e 3º colocados de cada grupo avançam diretamente. Abaixo, os dois melhores 4º colocados disputam a repescagem pela 16ª vaga nas oitavas."
         : isFourFormat
@@ -120,7 +120,7 @@
         <div class="table-wrap standings-wrap"><table class="standings-table">
           <thead><tr><th>#</th><th class="l team-col">Clube</th><th>Grupo</th><th>Pos. grupo</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
-        ${isTwentyFormat ? `<div class="card" style="margin-top:16px"><h3>Repescagem — melhores 4º colocados</h3><p class="muted small">Os cinco quartos colocados (um de cada grupo) aparecem no ranking geral da repescagem. Os dois melhores disputam uma partida pela última vaga nas oitavas; os outros três também aparecem para consulta e comparação.</p><div class="table-wrap standings-wrap"><table class="standings-table"><thead><tr><th>#</th><th class="l team-col">Clube</th><th>Grupo</th><th>Pos. grupo</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody>${fourthRows || ""}</tbody></table></div></div>` : ""}
+        ${isTwentyFormat ? `<div class="card" style="margin-top:16px"><h3>Repescagem — melhores 4º colocados</h3><p class="muted small">Os cinco clubes que terminarem em 4º lugar (um de cada grupo) são classificados pelos critérios de desempate. Os dois primeiros, destacados em laranja, avançam para a repescagem e disputam entre si a última vaga nas oitavas de final. Os outros três ficam fora desta disputa.</p><div class="table-wrap standings-wrap"><table class="standings-table"><thead><tr><th>#</th><th class="l team-col">Clube</th><th>Grupo</th><th>Pos. grupo</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody>${fourthRows || ""}</tbody></table></div></div>` : ""}
         <div class="card" style="margin-top:16px"><h3>Critérios do ranking geral</h3><p class="muted small" style="margin:0">${esc(crit)}. O confronto direto não é aplicado entre clubes de grupos diferentes.</p></div>`;
     },
     jogos() {
