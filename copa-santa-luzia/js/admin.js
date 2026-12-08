@@ -748,7 +748,7 @@
       <div class="loading-card" style="width:min(390px,100%);padding:32px 28px 26px;border:1px solid rgba(74,222,128,.22);border-radius:24px;background:linear-gradient(145deg,#172b20 0%,#0e1b14 100%);color:#f4fff7;text-align:center;box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)">
         <div style="position:relative;width:74px;height:74px;margin:0 auto 22px;display:grid;place-items:center">
           <div style="position:absolute;inset:0;border:3px solid rgba(74,222,128,.13);border-top-color:#22c55e;border-right-color:#86efac;border-radius:50%;animation:adminLoadingSpin .9s linear infinite"></div>
-          <div style="width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#22c55e,#15803d);display:grid;place-items:center;box-shadow:0 8px 24px rgba(34,197,94,.25);font-size:21px">⚽</div>
+          <img src="assets/Emblema%20Copa%20Santa%20Luzia%20em%20PNG%20transparente.png" alt="Escudo da Copa Santa Luzia" style="width:48px;height:54px;object-fit:contain;filter:drop-shadow(0 5px 12px rgba(34,197,94,.3))" />
         </div>
         <div style="font-size:19px;font-weight:750;letter-spacing:-.02em;margin-bottom:9px">${title}</div>
         <div style="font-size:13px;line-height:1.6;color:#b8cabe;max-width:290px;margin:0 auto">${message}</div>
