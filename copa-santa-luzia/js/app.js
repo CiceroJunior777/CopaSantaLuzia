@@ -54,7 +54,10 @@
     classificacao() {
       const t = T();
       if (!D().teams.length) return empty("Nenhum clube cadastrado ainda.");
-      const adv = t.format === "grupos" ? t.advance : 0;
+      const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
+      const isTwentyFormat = D().teams.length === 20 && groupNames.length === 5 && groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+      const isFourFormat = D().teams.length === 16 && groupNames.length === 4 && groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+      const adv = t.format === "grupos" ? (isTwentyFormat ? 3 : isFourFormat ? 2 : t.advance) : 0;
       const groups = Stats.standingsByGroup(D(), rules, t.tiebreakers);
       const tables = groups.map(g => `<h2 style="margin:16px 0 8px">${g.group ? "Grupo " + esc(g.group) : "Classificação geral"}</h2>
         <div class="table-wrap standings-wrap"><table class="standings-table">
@@ -71,7 +74,11 @@
     ranking() {
       const t = T();
       if (t.format !== "grupos" || !t.advance) return empty("O ranking geral fica disponível quando o campeonato estiver no formato de grupos e houver vagas de classificação definidas.");
-      const qualified = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
+      const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
+      const isTwentyFormat = D().teams.length === 20 && groupNames.length === 5 && groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+      const isFourFormat = D().teams.length === 16 && groupNames.length === 4 && groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+      const advanceCount = isTwentyFormat ? 3 : isFourFormat ? 2 : t.advance;
+      const qualified = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount);
       if (!qualified.length) return empty("Ainda não há clubes classificados para compor o ranking.");
       const metric = {
         wins: r => r.v,
@@ -88,17 +95,32 @@
         }
         return a.team.name.localeCompare(b.team.name);
       });
-      const rows = qualified.map((r, i) => `<tr class="${i < 6 ? "top" : ""}">
+      const fourths = isTwentyFormat ? Stats.standingsByGroup(D(), rules, t.tiebreakers).map(g => {
+        const row = g.rows.find(r => r.pos === 4);
+        return row ? { ...row, group: g.group } : null;
+      }).filter(Boolean).sort((a, b) => {
+        if (b.p !== a.p) return b.p - a.p;
+        for (const key of criteria) { const diff = metric[key](b) - metric[key](a); if (diff) return diff; }
+        return a.team.name.localeCompare(b.team.name, "pt-BR");
+      }).slice(0, 2) : [];
+      const rows = qualified.map((r, i) => `<tr class="${isTwentyFormat || isFourFormat ? "top" : ""}">
         <td>${i + 1}</td>
         <td class="l team-col"><div class="team-cell standings-team">${badge(r.team)}<button class="linkbtn standings-team-name" data-team="${r.team.id}">${esc(r.team.name)}</button></div></td>
         <td>${esc(r.group || "—")}</td><td>${r.pos}º</td><td class="pts">${r.p}</td><td>${r.j}</td>
         <td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg > 0 ? "+" : ""}${r.sg}</td>
       </tr>`).join("");
       const crit = ["Pontos", ...criteria.map(k => Stats.TB_INFO[k]?.label).filter(Boolean)].join(" · ");
-      return `<p class="muted small" style="margin-top:0">Ranking atualizado automaticamente com os ${qualified.length} clube(s) que ocupam posições de classificação nos grupos. Os seis primeiros aparecem destacados para indicar vaga direta nas quartas, conforme o formato previsto.</p>
+      const fourthRows = fourths.map((r, i) => `<tr class="top"><td>${i + 1}</td><td class="l team-col"><div class="team-cell standings-team">${badge(r.team)}<button class="linkbtn standings-team-name" data-team="${r.team.id}">${esc(r.team.name)}</button></div></td><td>${esc(r.group || "—")}</td><td>4º</td><td class="pts">${r.p}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg > 0 ? "+" : ""}${r.sg}</td></tr>`).join("");
+      const intro = isTwentyFormat
+        ? "Ranking dos 15 classificados: os 1º, 2º e 3º colocados de cada grupo avançam diretamente. Abaixo, os dois melhores 4º colocados disputam a repescagem pela 16ª vaga nas oitavas."
+        : isFourFormat
+          ? "Ranking dos 8 classificados: os dois melhores de cada grupo avançam às quartas de final."
+          : `Ranking atualizado automaticamente com os ${qualified.length} clube(s) que ocupam posições de classificação nos grupos.`;
+      return `<p class="muted small" style="margin-top:0">${intro}</p>
         <div class="table-wrap standings-wrap"><table class="standings-table">
           <thead><tr><th>#</th><th class="l team-col">Clube</th><th>Grupo</th><th>Pos. grupo</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
+        ${isTwentyFormat ? `<div class="card" style="margin-top:16px"><h3>Repescagem — melhores 4º colocados</h3><p class="muted small">Os dois melhores quartos colocados dos cinco grupos disputam uma partida pela última vaga nas oitavas.</p><div class="table-wrap standings-wrap"><table class="standings-table"><thead><tr><th>#</th><th class="l team-col">Clube</th><th>Grupo</th><th>Pos. grupo</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody>${fourthRows || ""}</tbody></table></div></div>` : ""}
         <div class="card" style="margin-top:16px"><h3>Critérios do ranking geral</h3><p class="muted small" style="margin:0">${esc(crit)}. O confronto direto não é aplicado entre clubes de grupos diferentes.</p></div>`;
     },
     jogos() {
@@ -154,15 +176,19 @@
       if (!phases.length) {
         html += empty("O mata-mata será definido após a conclusão da fase de grupos.");
         if (t.format === "grupos" && D().matches.some(m => !Stats.isKO(m))) {
-          const q = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
-          const groupCount = new Set(D().teams.map(x => x.grp).filter(Boolean)).size;
-          const total = groupCount * t.advance;
+          const names = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
+          const isTwenty = D().teams.length === 20 && names.length === 5 && names.every(g => D().teams.filter(x => x.grp === g).length === 4);
+          const isFour = D().teams.length === 16 && names.length === 4 && names.every(g => D().teams.filter(x => x.grp === g).length === 4);
+          const advanceCount = isTwenty ? 3 : isFour ? 2 : t.advance;
+          const q = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount);
+          const groupCount = names.length;
+          const total = groupCount * advanceCount;
           const bracket = total > 1 ? 2 ** Math.ceil(Math.log2(total)) : 0;
           const byes = bracket ? bracket - total : 0;
           const prelimGames = byes ? (total - byes) / 2 : 0;
           html += `<div class="card" style="margin-top:14px"><h3>Estrutura prevista do mata-mata</h3>
-            <p class="muted small">${total} classificados · ${byes} vaga(s) com folga · ${prelimGames} confronto(s) preliminar(es). A chave será confirmada com a classificação final.</p>
-            ${D().matches.some(m => Stats.finished(m)) ? `<h3>Classificados no momento</h3><p class="muted small">Os ${t.advance} melhor(es) de cada grupo, de acordo com a tabela atual.</p>
+            <p class="muted small">${isTwenty ? "15 classificados diretos · 2 melhores quartos colocados disputam a repescagem pela 16ª vaga · oitavas de final." : isFour ? "8 classificados (2 por grupo) · quartas de final padrão." : `${total} classificados · ${byes} vaga(s) com folga · ${prelimGames} confronto(s) preliminar(es). A chave será confirmada com a classificação final.`}</p>
+            ${D().matches.some(m => Stats.finished(m)) ? `<h3>Classificados no momento</h3><p class="muted small">Os ${advanceCount} melhor(es) de cada grupo, de acordo com a tabela atual.</p>
               ${q.map(x => `<div class="team-cell" style="margin:6px 0">${badge(x.team)}<strong>${esc(x.team.name)}</strong>
                 <span class="tag">${x.group ? "Grupo " + esc(x.group) + " · " : ""}${x.pos}º</span></div>`).join("")}` : ""}
           </div>`;
