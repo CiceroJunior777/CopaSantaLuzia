@@ -262,6 +262,8 @@
     /* ============ CAMPEONATO ============ */
     campeonato() {
       const t = T(), teams = sortedTeams(), n = teams.length, isG = t.format === "grupos";
+      const autoAdvance = n === 20 ? 3 : t.advance;
+      const autoThree = n === 20;
       const names = [...new Set(teams.map(x => x.grp).filter(Boolean))].sort();
       const letters = Array.from({ length: Math.max(Math.ceil(n / 4), names.length, 2) }, (_, i) => Tournament.groupName(i));
       const v = Tournament.validateGroups(D().teams, 4);
@@ -295,7 +297,7 @@
             </div>
             <div class="form-grid only-groups" style="margin-top:12px" ${isG ? "" : "hidden"}>
               <label>Clubes por grupo<input value="4 (fixo)" disabled></label>
-              <label>Classificam por grupo<select name="advance"><option value="3" ${(D().teams.length === 20 || t.advance === 3) ? "selected" : ""}>Os 3 melhores</option><option value="2" ${D().teams.length !== 20 && t.advance === 2 ? "selected" : ""}>Os 2 melhores</option><option value="1" ${D().teams.length !== 20 && t.advance === 1 ? "selected" : ""}>Só o 1º colocado</option></select></label>
+              <label>Classificam por grupo<select name="advance"><option value="3" ${(autoThree || t.advance === 3) ? "selected" : ""}>Os 3 melhores</option><option value="2" ${!autoThree && t.advance === 2 ? "selected" : ""}>Os 2 melhores</option><option value="1" ${!autoThree && t.advance === 1 ? "selected" : ""}>Só o 1º colocado</option></select></label>
               <label>Jogos da fase de grupos<select name="legs"><option value="ida" ${t.legs === "ida" ? "selected" : ""}>Só ida</option><option value="ida-volta" ${t.legs === "ida-volta" ? "selected" : ""}>Ida e volta</option></select></label>
             </div>
             <div style="margin-top:12px"><button class="btn">Salvar formato</button></div>
@@ -305,10 +307,10 @@
           <p class="muted small">Depois de salvar o formato e os critérios acima, organize os grupos e gere todas as partidas da fase de grupos em uma única operação. O mata-mata será montado com os classificados reais quando a fase terminar.</p>
           <div class="stats3" style="margin:10px 0">
             <div class="stat"><b>${Math.floor(n / 4)}</b><span>Grupos</span></div>
-            <div class="stat"><b>${Math.floor(n / 4) * t.advance}</b><span>Classificados</span></div>
-            <div class="stat"><b>${Math.floor(n / 4) * t.advance >= 2 ? (2 ** Math.ceil(Math.log2(Math.floor(n / 4) * t.advance)) > Math.floor(n / 4) * t.advance ? Tournament.phaseLabel((2 ** Math.ceil(Math.log2(Math.floor(n / 4) * t.advance))) / 2) + " + preliminar" : Tournament.phaseLabel(Math.floor(n / 4) * t.advance)) : "—"}</b><span>Chave final</span></div>
+            <div class="stat"><b>${Math.floor(n / 4) * autoAdvance}</b><span>Classificados</span></div>
+            <div class="stat"><b>${Math.floor(n / 4) * autoAdvance >= 2 ? (2 ** Math.ceil(Math.log2(Math.floor(n / 4) * autoAdvance)) > Math.floor(n / 4) * autoAdvance ? Tournament.phaseLabel((2 ** Math.ceil(Math.log2(Math.floor(n / 4) * autoAdvance))) / 2) + " + preliminar" : Tournament.phaseLabel(Math.floor(n / 4) * autoAdvance)) : "—"}</b><span>Chave final</span></div>
           </div>
-          <p class="muted small">${n >= 4 && n % 4 === 0 ? `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * t.advance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.` : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
+          <p class="muted small">${n >= 4 && n % 4 === 0 ? `Com ${n} clubes, serão ${Math.floor(n / 4)} grupos de 4. ${Math.floor(n / 4) * autoAdvance} clubes avançam; se não formar uma chave de potência de 2, os melhores recebem folga na etapa preliminar.` : "Cadastre uma quantidade de clubes múltipla de 4 para liberar o planejamento."}</p>
           <form data-form="quick-plan"><div class="form-grid">
             <label>Primeiro domingo da programação<input type="date" name="start" required></label>
             <button class="btn" ${n >= 4 && n % 4 === 0 ? "" : "disabled"}>⚙️ Planejar campeonato completo</button>
@@ -477,7 +479,7 @@
             .map(g => ({ ...(g.rows.find(r => r.pos === 4) || {}), group: g.group }))
             .filter(r => r.team).sort(compareOverall).slice(0, 2) : [];
           html += `<div class="card"><h2>2ª fase: mata-mata</h2>
-            <p class="muted">${twentyTeams ? "Os 15 melhores (1º, 2º e 3º de cada grupo) avançam. Os dois melhores 4º colocados disputam uma repescagem por uma vaga nas oitavas de final." : fourGroups ? "Os dois melhores de cada um dos quatro grupos avançam diretamente às quartas de final, em mata-mata padrão." : `Avançam os <strong>${t.advance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
+            <p class="muted">${twentyTeams ? "Os 15 melhores (1º, 2º e 3º de cada grupo) avançam. Os dois melhores 4º colocados disputam uma repescagem por uma vaga nas oitavas de final." : fourGroups ? "Os dois melhores de cada um dos quatro grupos avançam diretamente às quartas de final, em mata-mata padrão." : `Avançam os <strong>${autoAdvance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
             ${!gm.length ? `<div class="warn">Sorteie os jogos da fase de grupos antes (aba Campeonato).</div>` :
               !done ? `<div class="warn">A fase de grupos ainda não terminou (${gm.filter(m => m.status === "concluido").length}/${gm.length} jogos concluídos). Os classificados abaixo são os atuais.</div>` : ""}
             ${qs.length ? `<h3>${twentyTeams ? "Ranking geral — 15 classificados" : fourGroups ? "Classificados — 8 clubes" : "Classificados"}</h3><div class="table-wrap" style="margin-bottom:12px"><table><thead><tr>${twentyTeams ? "<th>Rank</th>" : ""}<th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th>${twentyTeams ? "<th>Situação</th>" : ""}</tr></thead><tbody>
