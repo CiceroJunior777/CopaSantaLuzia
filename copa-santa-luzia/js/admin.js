@@ -459,22 +459,29 @@
           const gm = D().matches.filter(m => !Stats.isKO(m)), done = gm.length > 0 && gm.every(m => m.status === "concluido");
           const qs = Stats.qualifiers(D(), rules, t.tiebreakers, t.advance);
           const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
-          const fiveByFour = groupNames.length === 5 && t.advance === 2 &&
-            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && qs.length === 10;
-          const rankMetric = { wins: r => r.v, goal_diff: r => r.sg, goals_for: r => r.gp, fair_play: r => -(r.reds * 100 + r.yellows) };
+          const twentyTeams = D().teams.length === 20 && groupNames.length === 5 && t.advance === 3 &&
+            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && qs.length === 15;
+          const fourGroups = D().teams.length === 16 && groupNames.length === 4 &&
+            groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && t.advance === 2 && qs.length === 8;
+          const rankMetric = { wins: r => r.v, goal_diff: r => r.sg, goals_for: r => r.gp, fair_play: r => -((Number(r.reds) || 0) * 100 + (Number(r.yellows) || 0)) };
           const rankCriteria = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(k => rankMetric[k]);
-          const rankedQs = [...qs].sort((a, b) => {
+          const compareOverall = (a, b) => {
             if (b.p !== a.p) return b.p - a.p;
             for (const key of rankCriteria) { const diff = rankMetric[key](b) - rankMetric[key](a); if (diff) return diff; }
-            return a.team.name.localeCompare(b.team.name);
-          });
+            return a.team.name.localeCompare(b.team.name, "pt-BR");
+          };
+          const rankedQs = [...qs].sort(compareOverall);
+          const fourths = twentyTeams ? Stats.standingsByGroup(D(), rules, t.tiebreakers)
+            .map(g => ({ ...(g.rows.find(r => r.pos === 4) || {}), group: g.group }))
+            .filter(r => r.team).sort(compareOverall).slice(0, 2) : [];
           html += `<div class="card"><h2>2ª fase: mata-mata</h2>
-            <p class="muted">${fiveByFour ? "Com cinco grupos de quatro e dois classificados por grupo, os 10 clubes entram em um ranking geral: os seis primeiros avançam direto às quartas; 7º x 10º e 8º x 9º disputam as duas vagas restantes." : `Avançam os <strong>${t.advance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
+            <p class="muted">${twentyTeams ? "Os 15 melhores (1º, 2º e 3º de cada grupo) avançam. Os dois melhores 4º colocados disputam uma repescagem por uma vaga nas oitavas de final." : fourGroups ? "Os dois melhores de cada um dos quatro grupos avançam diretamente às quartas de final, em mata-mata padrão." : `Avançam os <strong>${t.advance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
             ${!gm.length ? `<div class="warn">Sorteie os jogos da fase de grupos antes (aba Campeonato).</div>` :
               !done ? `<div class="warn">A fase de grupos ainda não terminou (${gm.filter(m => m.status === "concluido").length}/${gm.length} jogos concluídos). Os classificados abaixo são os atuais.</div>` : ""}
-            ${qs.length ? `<div class="table-wrap" style="margin-bottom:12px"><table><thead><tr>${fiveByFour ? "<th>Rank</th>" : ""}<th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th>${fiveByFour ? "<th>Situação</th>" : ""}</tr></thead><tbody>
-              ${(fiveByFour ? rankedQs : qs).map((x, i) => `<tr class="${fiveByFour && i < 6 ? "top" : ""}">${fiveByFour ? `<td>${i + 1}º</td>` : ""}<td class="l">${esc(x.group || "—")}</td><td>${x.pos}º</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td>${fiveByFour ? `<td>${i < 6 ? "Direto às quartas" : "Fase preliminar"}</td>` : ""}</tr>`).join("")}</tbody></table></div>` : ""}
-            ${gm.length ? startForm("ko-first", "Gerar 1ª fase do mata-mata") : ""}</div>`;
+            ${qs.length ? `<h3>${twentyTeams ? "Ranking geral — 15 classificados" : fourGroups ? "Classificados — 8 clubes" : "Classificados"}</h3><div class="table-wrap" style="margin-bottom:12px"><table><thead><tr>${twentyTeams ? "<th>Rank</th>" : ""}<th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th>${twentyTeams ? "<th>Situação</th>" : ""}</tr></thead><tbody>
+              ${(twentyTeams ? rankedQs : qs).map((x, i) => `<tr class="${twentyTeams && i < 5 ? "top" : ""}">${twentyTeams ? `<td>${i + 1}º</td>` : ""}<td class="l">${esc(x.group || "—")}</td><td>${x.pos}º</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td>${twentyTeams ? `<td>Classificado direto</td>` : ""}</tr>`).join("")}</tbody></table></div>` : ""}
+            ${twentyTeams ? `<h3>Repescagem — ranking dos 4º colocados</h3><p class="muted small">Os dois melhores quartos colocados disputam uma partida. O vencedor completa as 16 vagas das oitavas.</p><div class="table-wrap"><table><thead><tr><th>Rank</th><th class="l">Grupo</th><th class="l">Clube</th><th>P</th><th>SG</th></tr></thead><tbody>${fourths.map((x, i) => `<tr class="top"><td>${i + 1}º</td><td class="l">${esc(x.group)}</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td></tr>`).join("") || `<tr><td colspan="5">A classificação dos grupos ainda não está disponível.</td></tr>`}</tbody></table></div>` : ""}
+            ${gm.length ? startForm("ko-first", twentyTeams ? "Gerar repescagem e chave" : "Gerar 1ª fase do mata-mata") : ""}</div>`;
         } else {
           html += `<div class="card"><h2>Mata-mata direto</h2>
             <p class="muted">Os ${D().teams.length} clubes cadastrados são sorteados de forma aleatória na chave. Se o número não for potência de 2, alguns clubes sorteados avançam direto (folga).</p>
@@ -805,13 +812,32 @@
       if (q2.length < 2) throw new Error("São necessários ao menos 2 clubes classificados.");
       await showLoading("Criando chaveamento", "Calculando a classificação geral e montando os confrontos do mata-mata.");
       try {
-      const r = Tournament.koFirstRound(q2, fromGroups);
-      const firstLabel = r.byes.length ? `Fase preliminar · ${r.pairs.length} confrontos` : Tournament.phaseLabel(r.size);
+      const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
+      const isTwenty = fromGroups && D().teams.length === 20 && groupNames.length === 5 && t.advance === 3 &&
+        groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4) && q2.length === 15;
+      let r;
+      if (isTwenty) {
+        const compare = (a, b) => {
+          if (b.p !== a.p) return b.p - a.p;
+          const metrics = { wins: x => Number(x.v) || 0, goal_diff: x => Number(x.sg) || 0, goals_for: x => Number(x.gp) || 0, fair_play: x => -((Number(x.reds) || 0) * 100 + (Number(x.yellows) || 0)) };
+          for (const key of (Array.isArray(t.tiebreakers) ? t.tiebreakers : [])) if (metrics[key]) { const diff = metrics[key](b) - metrics[key](a); if (diff) return diff; }
+          return String(a.name || a.id).localeCompare(String(b.name || b.id), "pt-BR");
+        };
+        const fourths = Stats.standingsByGroup(D(), rules, t.tiebreakers).map(g => {
+          const row = g.rows.find(x => x.pos === 4);
+          return row ? { id: row.team.id, name: row.team.name, grp: g.group, p: row.p, v: row.v, sg: row.sg, gp: row.gp, reds: row.reds, yellows: row.yellows } : null;
+        }).filter(Boolean).sort(compare).slice(0, 2);
+        if (fourths.length !== 2) throw new Error("Não foi possível identificar os dois melhores quartos colocados.");
+        r = { pairs: [[fourths[0].id, fourths[1].id]], byes: q2.map(x => x.id), size: 16 };
+      } else {
+        r = Tournament.koFirstRound(q2, fromGroups);
+      }
+      const firstLabel = isTwenty ? "Repescagem · disputa pela 16ª vaga" : r.byes.length ? `Fase preliminar · ${r.pairs.length} confrontos` : Tournament.phaseLabel(r.size);
       const ms = Tournament.koMatches(r.pairs, { phase: firstLabel, phase_no: 1, round: 1 })
         .map((m, i) => ({ ...m, date: stamp(f.start, i) }));
       await Store.addMany("matches", ms);
       await Store.saveTournament({ ko_byes: r.byes });
-      toast(`${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
+      toast(isTwenty ? "Repescagem gerada. Os 15 classificados aguardam o vencedor para completar as oitavas." : `${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
       } finally { hideLoading(); }
     },
     async "ko-next"(f) {
