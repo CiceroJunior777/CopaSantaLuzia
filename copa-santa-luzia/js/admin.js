@@ -262,8 +262,8 @@
     /* ============ CAMPEONATO ============ */
     campeonato() {
       const t = T(), teams = sortedTeams(), n = teams.length, isG = t.format === "grupos";
-      const autoAdvance = n === 20 ? 3 : t.advance;
-      const autoThree = n === 20;
+      const autoAdvance = n === 20 ? 3 : n === 16 ? 2 : t.advance;
+      const autoThree = n === 20, autoTwo = n === 16;
       const names = [...new Set(teams.map(x => x.grp).filter(Boolean))].sort();
       const letters = Array.from({ length: Math.max(Math.ceil(n / 4), names.length, 2) }, (_, i) => Tournament.groupName(i));
       const v = Tournament.validateGroups(D().teams, 4);
@@ -297,7 +297,7 @@
             </div>
             <div class="form-grid only-groups" style="margin-top:12px" ${isG ? "" : "hidden"}>
               <label>Clubes por grupo<input value="4 (fixo)" disabled></label>
-              <label>Classificam por grupo<select name="advance"><option value="3" ${(autoThree || t.advance === 3) ? "selected" : ""}>Os 3 melhores</option><option value="2" ${!autoThree && t.advance === 2 ? "selected" : ""}>Os 2 melhores</option><option value="1" ${!autoThree && t.advance === 1 ? "selected" : ""}>Só o 1º colocado</option></select></label>
+              <label>Classificam por grupo<select name="advance"><option value="3" ${(autoThree || t.advance === 3) ? "selected" : ""}>Os 3 melhores</option><option value="2" ${(autoTwo || (!autoThree && t.advance === 2)) ? "selected" : ""}>Os 2 melhores</option><option value="1" ${!autoThree && !autoTwo && t.advance === 1 ? "selected" : ""}>Só o 1º colocado</option></select></label>
               <label>Jogos da fase de grupos<select name="legs"><option value="ida" ${t.legs === "ida" ? "selected" : ""}>Só ida</option><option value="ida-volta" ${t.legs === "ida-volta" ? "selected" : ""}>Ida e volta</option></select></label>
             </div>
             <div style="margin-top:12px"><button class="btn">Salvar formato</button></div>
@@ -462,7 +462,8 @@
           const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
           const isTwentyFormat = D().teams.length === 20 && groupNames.length === 5 &&
             groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
-          const advanceCount = isTwentyFormat ? 3 : t.advance;
+          const isFourFormat = D().teams.length === 16 && groupNames.length === 4 && groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+          const advanceCount = isTwentyFormat ? 3 : isFourFormat ? 2 : t.advance;
           const qs = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount);
           const twentyTeams = isTwentyFormat && qs.length === 15;
           const fourGroups = D().teams.length === 16 && groupNames.length === 4 &&
@@ -479,7 +480,7 @@
             .map(g => ({ ...(g.rows.find(r => r.pos === 4) || {}), group: g.group }))
             .filter(r => r.team).sort(compareOverall).slice(0, 2) : [];
           html += `<div class="card"><h2>2ª fase: mata-mata</h2>
-            <p class="muted">${twentyTeams ? "Os 15 melhores (1º, 2º e 3º de cada grupo) avançam. Os dois melhores 4º colocados disputam uma repescagem por uma vaga nas oitavas de final." : fourGroups ? "Os dois melhores de cada um dos quatro grupos avançam diretamente às quartas de final, em mata-mata padrão." : `Avançam os <strong>${autoAdvance} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
+            <p class="muted">${twentyTeams ? "Os 15 melhores (1º, 2º e 3º de cada grupo) avançam. Os dois melhores 4º colocados disputam uma repescagem por uma vaga nas oitavas de final." : fourGroups ? "Os dois melhores de cada um dos quatro grupos avançam diretamente às quartas de final, em mata-mata padrão." : `Avançam os <strong>${advanceCount} melhores de cada grupo</strong>, conforme a classificação e os critérios de desempate. Se o total de classificados não for potência de 2, os melhores recebem folga e os demais disputam uma fase preliminar.`}</p>
             ${!gm.length ? `<div class="warn">Sorteie os jogos da fase de grupos antes (aba Campeonato).</div>` :
               !done ? `<div class="warn">A fase de grupos ainda não terminou (${gm.filter(m => m.status === "concluido").length}/${gm.length} jogos concluídos). Os classificados abaixo são os atuais.</div>` : ""}
             ${qs.length ? `<h3>${twentyTeams ? "Ranking geral — 15 classificados" : fourGroups ? "Classificados — 8 clubes" : "Classificados"}</h3><div class="table-wrap" style="margin-bottom:12px"><table><thead><tr>${twentyTeams ? "<th>Rank</th>" : ""}<th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th>${twentyTeams ? "<th>Situação</th>" : ""}</tr></thead><tbody>
@@ -812,7 +813,8 @@
       const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
       const isTwentyFormat = D().teams.length === 20 && groupNames.length === 5 &&
         groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
-      const advanceCount = isTwentyFormat ? 3 : t.advance;
+      const isFourFormat = D().teams.length === 16 && groupNames.length === 4 && groupNames.every(g => D().teams.filter(x => x.grp === g).length === 4);
+      const advanceCount = isTwentyFormat ? 3 : isFourFormat ? 2 : t.advance;
       if (t.format === "grupos") {
         fromGroups = true;
         q2 = Stats.qualifiers(D(), rules, t.tiebreakers, advanceCount).map(x => ({ id: x.team.id, name: x.team.name, grp: x.group, rank: x.pos, p: x.p, v: x.v, sg: x.sg, gp: x.gp, reds: x.reds, yellows: x.yellows, criteria: t.tiebreakers }));
