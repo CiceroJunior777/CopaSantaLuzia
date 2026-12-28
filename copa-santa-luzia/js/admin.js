@@ -99,6 +99,34 @@
     });
   }
 
+  function sponsorImageData(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.size) return resolve(null);
+      if (!file.type || !file.type.startsWith("image/")) return reject(new Error("Escolha um arquivo de imagem."));
+      if (file.size > 12 * 1024 * 1024) return reject(new Error("A imagem deve ter no máximo 12 MB."));
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        try {
+          const maxW = 1200, maxH = 900, scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/webp", 0.86));
+        } catch (err) { reject(new Error("Não foi possível processar essa imagem.")); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não foi possível abrir essa imagem.")); };
+      img.src = url;
+    });
+  }
+  const sponsorLogoField = (logo) => `<label>Logotipo da empresa
+    <input type="file" name="logo_file" accept="image/*" data-sponsor-logo-input>
+    <small class="muted">Envie PNG, JPG ou WebP. A imagem será otimizada automaticamente.</small>
+    <input type="hidden" name="logo_url" value="${esc(logo || "")}">
+    <span class="sponsor-upload-preview" data-sponsor-logo-preview>${logo ? `<img src="${esc(logo)}" alt="Prévia do logotipo">` : "Nenhuma imagem selecionada"}</span>
+  </label>`;
+
   const download = (name, text, mime) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: mime || "text/plain;charset=utf-8" }));
@@ -544,7 +572,7 @@
       <div class="card"><h2>Adicionar patrocinador</h2><form data-form="sponsor" style="display:grid;gap:12px"><div class="form-grid">
       <label>Nome da empresa<input name="name" required maxlength="100" placeholder="Ex.: Mercado Santa Luzia"></label>
       <label>Categoria<select name="tier"><option value="master">Patrocinador master</option><option value="oficial" selected>Patrocinador oficial</option><option value="apoio">Apoiador</option></select></label>
-      <label>Logotipo (URL da imagem)<input name="logo_url" type="url" placeholder="https://..."></label><label>Site<input name="website" type="url" placeholder="https://..."></label>
+      ${sponsorLogoField("")}<label>Site<input name="website" type="url" placeholder="https://..."></label>
       <label>Instagram<input name="instagram" placeholder="https://instagram.com/empresa"></label><label>WhatsApp<input name="whatsapp" placeholder="https://wa.me/5588999999999"></label>
       <label>Ordem de exibição<input name="sort_order" type="number" min="1" value="10"></label><label>Descrição curta<input name="description" maxlength="150"></label></div>
       <label class="sponsor-active-field"><input type="checkbox" name="active" value="true" checked> Exibir no site público</label><button class="btn">Salvar patrocinador</button></form></div>
@@ -944,11 +972,13 @@
     },
     async sponsor(f) {
       if (!f.name || !f.name.trim()) throw new Error("Informe o nome do patrocinador.");
-      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:(f.logo_url || "").trim() || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      const uploadedLogo = await sponsorImageData(f.logo_file);
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
       await Store.add("sponsors", data); toast("Patrocinador cadastrado.");
     },
     async "sponsor-edit"(f) {
-      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:(f.logo_url || "").trim() || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      const uploadedLogo = await sponsorImageData(f.logo_file);
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo || (f.logo_url || "").trim() || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
       await Store.update("sponsors", f.id, data); closeDialog(); toast("Patrocinador atualizado.");
     }
   };
@@ -973,7 +1003,7 @@
     "edit-player": (b) => openDialog(`<h2>Editar jogador</h2>${playerForm(player(b.dataset.id))}`),
     "del-player": async (b) => { if (confirm("Excluir este jogador?")) { await Store.removePlayer(b.dataset.id); toast("Jogador excluído."); } },
     "edit-match": (b) => matchDialog(b.dataset.id),
-    "edit-sponsor": (b) => { const s=Store.get("sponsors",b.dataset.id); openDialog(`<h2>Editar patrocinador</h2><form data-form="sponsor-edit" style="display:grid;gap:12px"><input type="hidden" name="id" value="${s.id}"><div class="form-grid"><label>Nome<input name="name" required value="${esc(s.name)}"></label><label>Categoria<select name="tier"><option value="master" ${s.tier==="master"?"selected":""}>Master</option><option value="oficial" ${s.tier==="oficial"?"selected":""}>Oficial</option><option value="apoio" ${s.tier==="apoio"?"selected":""}>Apoiador</option></select></label><label>Logotipo (URL)<input name="logo_url" type="url" value="${esc(s.logo_url||"")}"></label><label>Site<input name="website" type="url" value="${esc(s.website||"")}"></label><label>Instagram<input name="instagram" value="${esc(s.instagram||"")}"></label><label>WhatsApp<input name="whatsapp" value="${esc(s.whatsapp||"")}"></label><label>Ordem<input name="sort_order" type="number" value="${esc(s.sort_order??10)}"></label><label>Descrição<input name="description" value="${esc(s.description||"")}"></label></div><label><input type="checkbox" name="active" value="true" ${s.active!==false?"checked":""}> Exibir no site público</label><div class="row-actions"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn">Salvar alterações</button></div></form>`); },
+    "edit-sponsor": (b) => { const s=Store.get("sponsors",b.dataset.id); openDialog(`<h2>Editar patrocinador</h2><form data-form="sponsor-edit" style="display:grid;gap:12px"><input type="hidden" name="id" value="${s.id}"><div class="form-grid"><label>Nome<input name="name" required value="${esc(s.name)}"></label><label>Categoria<select name="tier"><option value="master" ${s.tier==="master"?"selected":""}>Master</option><option value="oficial" ${s.tier==="oficial"?"selected":""}>Oficial</option><option value="apoio" ${s.tier==="apoio"?"selected":""}>Apoiador</option></select></label>${sponsorLogoField(s.logo_url)}<label>Site<input name="website" type="url" value="${esc(s.website||"")}"></label><label>Instagram<input name="instagram" value="${esc(s.instagram||"")}"></label><label>WhatsApp<input name="whatsapp" value="${esc(s.whatsapp||"")}"></label><label>Ordem<input name="sort_order" type="number" value="${esc(s.sort_order??10)}"></label><label>Descrição<input name="description" value="${esc(s.description||"")}"></label></div><label><input type="checkbox" name="active" value="true" ${s.active!==false?"checked":""}> Exibir no site público</label><div class="row-actions"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn">Salvar alterações</button></div></form>`); },
     "del-sponsor": async (b) => { const s=Store.get("sponsors",b.dataset.id); if(confirm(`Excluir o patrocinador "${s.name}"?`)){await Store.remove("sponsors",s.id);toast("Patrocinador excluído.");} },
     "del-match": async (b) => { if (confirm("Excluir este jogo e seus eventos?")) { await Store.removeMatch(b.dataset.id); toast("Jogo excluído."); } },
     "reset-ko": async () => {
@@ -1069,6 +1099,17 @@
   /* ============ Campos que salvam ao mudar ============ */
   document.addEventListener("change", async (e) => {
     const el = e.target;
+    if (el.matches("[data-sponsor-logo-input]")) {
+      const file = el.files && el.files[0], preview = el.closest("label").querySelector("[data-sponsor-logo-preview]");
+      if (file && preview) {
+        if (!file.type.startsWith("image/")) { el.value = ""; toast("Escolha um arquivo de imagem.", true); return; }
+        if (file.size > 12 * 1024 * 1024) { el.value = ""; toast("A imagem deve ter no máximo 12 MB.", true); return; }
+        const reader = new FileReader();
+        reader.onload = () => { preview.innerHTML = "<img src='" + String(reader.result).replace(/'/g, "%27") + "' alt='Prévia do logotipo'>"; };
+        reader.readAsDataURL(file);
+      }
+      return;
+    }
     try {
       if (el.matches("[data-filter=team]")) { filterTeam = el.value; render(); }
       else if (el.matches("[data-filter=stage]")) { fStage = el.value; render(); }
