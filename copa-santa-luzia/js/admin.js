@@ -1,7 +1,7 @@
 /* ============================================================
    PAINEL DO ADMINISTRADOR
    Campeonato (formato, grupos, desempate, sorteio de jogos) ·
-   Clubes · Jogadores (CPF) · Importar planilha · Jogos e resultados
+   Clubes · Jogadores (CPF/RG) · Importar planilha · Jogos e resultados
    (não iniciado / em andamento / concluído) · Mata-mata ·
    Suspensões · Observações · Dados e banco
    ============================================================ */
@@ -14,7 +14,7 @@
   const player = (id) => Store.get("players", id);
   const rules = CONFIG.rules;
 
-  /* Só o painel do administrador enxerga o CPF */
+  /* Só o painel do administrador enxerga o documento do atleta */
   Shared.showCpf = true;
   Store.keepCpf = true;
 
@@ -382,7 +382,7 @@
       if (!D().teams.length) return empty("Cadastre ao menos um clube antes de adicionar jogadores.");
       const term = norm(q), termDigits = Cpf.clean(q);
       const ps = D().players.filter(p => (!filterTeam || p.team_id === filterTeam) &&
-        (!term || norm(p.name).includes(term) || (termDigits && (p.cpf || "").includes(termDigits))))
+        (!term || norm(p.name).includes(term) || norm(p.cpf).includes(term) || (termDigits && (p.cpf || "").includes(termDigits))))
         .sort((a, b) => (team(a.team_id)?.name || "").localeCompare(team(b.team_id)?.name || "") || (a.number ?? 999) - (b.number ?? 999));
       return `<div class="toolbar"><select data-filter="team">${teamOptions(filterTeam, true)}</select>
           <input data-filter="q" placeholder="Buscar por nome ou documento" value="${esc(q)}">
@@ -598,7 +598,7 @@
         ${api ? "" : `<div class="card"><h2>Ferramentas de teste</h2><div class="toolbar" style="margin:0">
           <button class="btn ghost" data-act="seed">Carregar dados de exemplo</button>
           <button class="btn danger" data-act="clear-all">Apagar todos os dados</button></div>
-          <p class="muted small" style="margin:10px 0 0">“Carregar exemplo” substitui os dados atuais por 8 clubes (2 grupos de 4), jogos sorteados, uma partida em andamento e CPFs fictícios.</p></div>`}`;
+          <p class="muted small" style="margin:10px 0 0">“Carregar exemplo” substitui os dados atuais por 8 clubes (2 grupos de 4), jogos sorteados, uma partida em andamento e documentos fictícios.</p></div>`}`;
     }
   };
 
@@ -1077,7 +1077,7 @@
     "import-clear": () => { importRows = null; },
     "download-template": () => download("modelo-jogadores-atualizado.csv",
       "﻿Clube;Documento;Nome\r\nTigres FC;" + Cpf.format(Cpf.make(111222333)) + ";Carlos Silva\r\nTigres FC;" + Cpf.format(Cpf.make(444555666)) + ";Diego Souza\r\nÁguias United;" + Cpf.format(Cpf.make(777888999)) + ";Rafael Lima\r\n", "text/csv;charset=utf-8"),
-    "export-players": () => download("jogadores.csv", "﻿Clube;CPF;Nome\r\n" +
+    "export-players": () => download("jogadores.csv", "﻿Clube;Documento;Nome\r\n" +
       D().players.map(p => [team(p.team_id)?.name, p.cpf ? Cpf.format(p.cpf) : "", p.name].map(csvCell).join(";")).join("\r\n"), "text/csv;charset=utf-8"),
     "export-json": () => download("campeonato-backup-" + new Date().toISOString().slice(0, 10) + ".json", Store.exportJSON(), "application/json"),
     seed: async () => { if (confirm("Isso substitui os dados atuais pelos dados de exemplo. Continuar?")) { await Store.seedDemo(); toast("Dados de exemplo carregados."); } },
