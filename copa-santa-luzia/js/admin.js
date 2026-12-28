@@ -961,7 +961,7 @@
       await Store.add("sponsors", data); toast("Patrocinador cadastrado.");
     },
     async "sponsor-edit"(f) {
-      const uploadedLogo = await sponsorImageData(f.logo_file);
+      const uploadedLogo = (f.logo_url || "").trim() || null;
       const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
       await Store.update("sponsors", f.id, data); closeDialog(); toast("Patrocinador atualizado.");
     }
