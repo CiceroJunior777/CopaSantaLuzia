@@ -114,7 +114,7 @@
 
     async load() {
       /* Busca todas as coleções ao mesmo tempo: reduz a espera acumulada no Supabase. */
-      const results = await Promise.all(COLLECTIONS.map(c => adapter().list(c)));
+      const results = await Promise.all(COLLECTIONS.map(c => adapter().list(c).catch(err => {\n        /* A migração de patrocinadores pode ser aplicada depois da publicação do front-end.\n           Mantém as demais telas disponíveis enquanto a tabela ainda não existir. */\n        if (c === "sponsors" && (err.code === "42P01" || err.code === "PGRST205")) return [];\n        throw err;\n      })));
       COLLECTIONS.forEach((c, i) => { this.data[c] = results[i]; });
       /* compatibilidade com dados antigos */
       this.data.matches.forEach(m => {
