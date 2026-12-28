@@ -100,12 +100,12 @@
   }
 
   const sponsorWhatsappNumber = (value) => {
-    const digits = String(value || "").replace(/\\D/g, "");
+    const digits = String(value || "").replace(/\D/g, "");
     if (!digits) return "";
     return digits.startsWith("55") ? digits : "55" + digits;
   };
   const sponsorWhatsappInput = (value) => {
-    const digits = String(value || "").replace(/\\D/g, "");
+    const digits = String(value || "").replace(/\D/g, "");
     return digits.startsWith("55") && digits.length > 11 ? digits.slice(2) : digits;
   };
   const sponsorLogoField = (logo) => `<label class="sponsor-logo-field">Logotipo da empresa
