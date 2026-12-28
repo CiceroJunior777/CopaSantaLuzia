@@ -209,7 +209,7 @@
       const values = [
         String(index + 1).padStart(2, "0"),
         String(p.name || "").toLocaleUpperCase("pt-BR"),
-        p.cpf ? Cpf.clean(p.cpf) : "",
+        p.cpf ? documentDisplay(p.cpf) : "",
         p.number == null ? "" : String(p.number)
       ];
       values.forEach((value, i) => {
@@ -410,7 +410,7 @@
           <p><span class="pill green">${ok.length} serão importados</span>
           ${dup ? ` <span class="pill yellow">⚠ ${dup} duplicidade(s) identificada(s) — não serão importadas</span>` : ""}
           ${err ? ` <span class="pill red">${err} com erro (não serão importados)</span>` : ""}</p>
-          <div class="table-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Linha</th><th class="l">Clube</th><th class="l">CPF</th><th class="l">Nome</th><th class="l">Situação</th></tr></thead><tbody>
+          <div class="table-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Linha</th><th class="l">Clube</th><th class="l">Documento</th><th class="l">Nome</th><th class="l">Situação</th></tr></thead><tbody>
           ${prev.map(r => `<tr><td>${r.line}</td><td class="l">${esc(r.team)}</td><td class="l">${esc(r.cpf ? documentDisplay(r.cpf) : "")}</td><td class="l">${esc(r.name)}</td>
             <td class="l" style="white-space:normal">${r.status === "erro" ? `<span class="pill red">${esc(r.msg)}</span>` : r.status === "duplicado" ? `<span class="pill yellow">⚠ Duplicidade: ${esc(r.msg)}</span>`
               : r.status === "novo-clube" ? '<span class="pill green">ok · cria o clube</span>' : '<span class="pill green">ok</span>'}</td></tr>`).join("")}
@@ -423,7 +423,7 @@
         <code>Clube</code>, <code>Documento</code> (CPF ou RG) e <code>Nome</code> (a primeira linha é o cabeçalho).</p>
         <ul class="muted small" style="margin:0 0 12px;padding-left:18px">
           <li>O <strong>documento (CPF ou RG) é obrigatório e único</strong>. Se o jogador já estiver cadastrado, o sistema exibirá um aviso de duplicidade com o nome e o clube onde ele já está listado. Repetições dentro da própria planilha também serão identificadas pela linha e pelo clube.</li>
-          <li>Se o Excel tirar os zeros à esquerda do CPF, o sistema completa automaticamente.</li>
+          <li>O CPF é validado pelos dígitos verificadores; o RG é aceito com números e letras.</li>
           <li>Clubes que ainda não existem são criados automaticamente.</li></ul>
         <div class="dz"><input type="file" id="import-file" accept=".xlsx,.xls,.csv,.txt"></div>
         <div class="toolbar" style="margin:12px 0 0"><button class="btn ghost sm" data-act="download-template">⬇ Baixar modelo de planilha (CSV)</button></div></div>
@@ -588,13 +588,13 @@
       return `<div class="card"><h2>Sincronização com o banco de dados</h2>
         <p>Modo atual: <span class="pill ${api ? "green" : "yellow"}">${api ? "API / banco de dados" : "Local (navegador)"}</span></p>
         ${api ? `<p class="muted small">Endereço da API: <code>${esc(CONFIG.apiBaseUrl)}</code></p>`
-          : `<p class="muted small">No modo local os dados (inclusive o CPF dos atletas) ficam salvos apenas neste navegador. Quando o banco estiver definido, altere <code>dataMode</code> para <code>"api"</code> em <code>js/config.js</code> e siga o <code>README.md</code>.</p>`}
+          : `<p class="muted small">No modo local os dados (inclusive os documentos dos atletas) ficam salvos apenas neste navegador. Quando o banco estiver definido, altere <code>dataMode</code> para <code>"api"</code> em <code>js/config.js</code> e siga o <code>README.md</code>.</p>`}
         <p class="muted small">E-mail vinculado ao administrador: <strong>${esc(CONFIG.adminEmail || "(não configurado)")}</strong></p></div>
         <div class="card"><h2>Backup</h2><div class="toolbar" style="margin:0">
           <button class="btn ghost" data-act="export-json">⬇ Exportar tudo (JSON)</button>
           <label style="display:inline-block"><span class="btn ghost" style="display:inline-block;cursor:pointer">⬆ Restaurar de JSON</span>
             <input type="file" id="json-file" accept=".json" hidden></label></div>
-          <p class="muted small" style="margin:10px 0 0">O backup contém os CPFs: guarde em local seguro.</p></div>
+          <p class="muted small" style="margin:10px 0 0">O backup contém documentos dos atletas: guarde em local seguro.</p></div>
         ${api ? "" : `<div class="card"><h2>Ferramentas de teste</h2><div class="toolbar" style="margin:0">
           <button class="btn ghost" data-act="seed">Carregar dados de exemplo</button>
           <button class="btn danger" data-act="clear-all">Apagar todos os dados</button></div>
@@ -680,7 +680,7 @@
     return "";
   };
 
-  /* CPF é a chave: valida formato/dígitos, bloqueia repetição na planilha e CPF já usado em OUTRO clube */
+  /* Documento é a chave: valida CPF ou RG e bloqueia repetições na planilha e no cadastro. */
   function buildPreview(rawRows) {
     const teamByName = new Map(D().teams.map(t => [norm(t.name), t]));
     const byCpf = new Map();
@@ -1076,7 +1076,7 @@
     "import-confirm": () => confirmImport(),
     "import-clear": () => { importRows = null; },
     "download-template": () => download("modelo-jogadores-atualizado.csv",
-      "﻿Clube;CPF;Nome\r\nTigres FC;" + Cpf.format(Cpf.make(111222333)) + ";Carlos Silva\r\nTigres FC;" + Cpf.format(Cpf.make(444555666)) + ";Diego Souza\r\nÁguias United;" + Cpf.format(Cpf.make(777888999)) + ";Rafael Lima\r\n", "text/csv;charset=utf-8"),
+      "﻿Clube;Documento;Nome\r\nTigres FC;" + Cpf.format(Cpf.make(111222333)) + ";Carlos Silva\r\nTigres FC;" + Cpf.format(Cpf.make(444555666)) + ";Diego Souza\r\nÁguias United;" + Cpf.format(Cpf.make(777888999)) + ";Rafael Lima\r\n", "text/csv;charset=utf-8"),
     "export-players": () => download("jogadores.csv", "﻿Clube;CPF;Nome\r\n" +
       D().players.map(p => [team(p.team_id)?.name, p.cpf ? Cpf.format(p.cpf) : "", p.name].map(csvCell).join(";")).join("\r\n"), "text/csv;charset=utf-8"),
     "export-json": () => download("campeonato-backup-" + new Date().toISOString().slice(0, 10) + ".json", Store.exportJSON(), "application/json"),
