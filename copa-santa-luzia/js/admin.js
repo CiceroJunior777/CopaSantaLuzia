@@ -28,6 +28,9 @@
 
   /* ---------- helpers ---------- */
   const int = (v) => { if (v === "" || v == null) return null; const n = parseInt(v, 10); return isNaN(n) ? null : n; };
+  const normalizeDocument = (value) => String(value == null ? "" : value).trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const documentType = (value) => /^\d{11}$/.test(normalizeDocument(value)) ? "CPF" : "RG";
+  const documentDisplay = (value) => documentType(value) === "CPF" ? Cpf.format(value) : String(value || "");
   const norm = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   const teamOptions = (sel, withAll) => (withAll ? `<option value="">Todos os clubes</option>` : `<option value="">Selecione…</option>`) +
     D().teams.map(t => `<option value="${t.id}" ${t.id === sel ? "selected" : ""}>${esc(t.name)}</option>`).join("");
@@ -257,7 +260,7 @@
     <div class="form-grid">
       <label>Clube*<select name="team_id" required>${teamOptions(p.team_id || filterTeam)}</select></label>
       <label>Nome do jogador*<input name="name" required value="${esc(p.name || "")}"></label>
-      <label>CPF* (chave única)<input name="cpf" required inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="${esc(p.cpf ? Cpf.format(p.cpf) : "")}"></label>
+      <label>Documento* (CPF ou RG)<input name="cpf" required inputmode="text" maxlength="20" placeholder="Digite CPF ou RG" value="${esc(p.cpf ? documentDisplay(p.cpf) : "")}"><small class="muted">Identificação automática: CPF com 11 dígitos ou RG.</small></label>
       <button class="btn">${p.id ? "Salvar" : "Adicionar jogador"}</button>
     </div></form>`;
 
@@ -382,13 +385,13 @@
         (!term || norm(p.name).includes(term) || (termDigits && (p.cpf || "").includes(termDigits))))
         .sort((a, b) => (team(a.team_id)?.name || "").localeCompare(team(b.team_id)?.name || "") || (a.number ?? 999) - (b.number ?? 999));
       return `<div class="toolbar"><select data-filter="team">${teamOptions(filterTeam, true)}</select>
-          <input data-filter="q" placeholder="Buscar por nome ou CPF" value="${esc(q)}">
+          <input data-filter="q" placeholder="Buscar por nome ou documento" value="${esc(q)}">
           <span class="muted small">${ps.length} jogador(es)</span><span class="spacer"></span>
           <button class="btn ghost sm" data-act="export-players">Exportar CSV</button></div>
-        ${ps.length ? `<div class="table-wrap"><table><thead><tr><th>Nº</th><th class="l">Jogador</th><th class="l">CPF</th><th class="l">Clube</th><th>⚽</th><th>🟨</th><th>🟥</th><th></th></tr></thead><tbody>
+        ${ps.length ? `<div class="table-wrap"><table><thead><tr><th>Nº</th><th class="l">Jogador</th><th class="l">Documento</th><th class="l">Clube</th><th>⚽</th><th>🟨</th><th>🟥</th><th></th></tr></thead><tbody>
         ${ps.map((p, index) => { const s = Stats.playerSummary(D(), p.id); return `<tr><td>${String(index + 1).padStart(2, "0")}</td>
           <td class="l"><button class="linkbtn" data-player="${p.id}">${esc(p.name)}</button></td>
-          <td class="l">${p.cpf ? esc(Cpf.format(p.cpf)) : '<span class="pill red">sem CPF</span>'}</td>
+          <td class="l">${p.cpf ? esc(documentDisplay(p.cpf)) : '<span class="pill red">sem documento</span>'}</td>
           <td class="l"><div class="team-cell">${badge(team(p.team_id))}${esc(team(p.team_id)?.name || "")}</div></td>
           <td>${s.gols}</td><td>${s.amarelos}</td><td>${s.vermelhos}</td>
           <td><div class="row-actions"><button class="btn ghost sm" data-act="edit-player" data-id="${p.id}">Editar</button>
@@ -408,7 +411,7 @@
           ${dup ? ` <span class="pill yellow">⚠ ${dup} duplicidade(s) identificada(s) — não serão importadas</span>` : ""}
           ${err ? ` <span class="pill red">${err} com erro (não serão importados)</span>` : ""}</p>
           <div class="table-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Linha</th><th class="l">Clube</th><th class="l">CPF</th><th class="l">Nome</th><th class="l">Situação</th></tr></thead><tbody>
-          ${prev.map(r => `<tr><td>${r.line}</td><td class="l">${esc(r.team)}</td><td class="l">${esc(r.cpf ? Cpf.format(r.cpf) : "")}</td><td class="l">${esc(r.name)}</td>
+          ${prev.map(r => `<tr><td>${r.line}</td><td class="l">${esc(r.team)}</td><td class="l">${esc(r.cpf ? documentDisplay(r.cpf) : "")}</td><td class="l">${esc(r.name)}</td>
             <td class="l" style="white-space:normal">${r.status === "erro" ? `<span class="pill red">${esc(r.msg)}</span>` : r.status === "duplicado" ? `<span class="pill yellow">⚠ Duplicidade: ${esc(r.msg)}</span>`
               : r.status === "novo-clube" ? '<span class="pill green">ok · cria o clube</span>' : '<span class="pill green">ok</span>'}</td></tr>`).join("")}
           </tbody></table></div>
@@ -417,19 +420,19 @@
       }
       return `<div class="card"><h2>Importar jogadores por planilha</h2>
         <p class="muted">Envie um arquivo <strong>.xlsx</strong>, <strong>.xls</strong> ou <strong>.csv</strong> com as colunas
-        <code>Clube</code>, <code>CPF</code> e <code>Nome</code> (a primeira linha é o cabeçalho).</p>
+        <code>Clube</code>, <code>Documento</code> (CPF ou RG) e <code>Nome</code> (a primeira linha é o cabeçalho).</p>
         <ul class="muted small" style="margin:0 0 12px;padding-left:18px">
-          <li>O <strong>CPF é obrigatório e único</strong>. Se o jogador já estiver cadastrado, o sistema exibirá um aviso de duplicidade com o nome e o clube onde ele já está listado. Repetições dentro da própria planilha também serão identificadas pela linha e pelo clube.</li>
+          <li>O <strong>documento (CPF ou RG) é obrigatório e único</strong>. Se o jogador já estiver cadastrado, o sistema exibirá um aviso de duplicidade com o nome e o clube onde ele já está listado. Repetições dentro da própria planilha também serão identificadas pela linha e pelo clube.</li>
           <li>Se o Excel tirar os zeros à esquerda do CPF, o sistema completa automaticamente.</li>
           <li>Clubes que ainda não existem são criados automaticamente.</li></ul>
         <div class="dz"><input type="file" id="import-file" accept=".xlsx,.xls,.csv,.txt"></div>
         <div class="toolbar" style="margin:12px 0 0"><button class="btn ghost sm" data-act="download-template">⬇ Baixar modelo de planilha (CSV)</button></div></div>
         <div class="card"><h2>Cadastrar jogador manualmente</h2>
-          <p class="muted small">Preencha os mesmos dados da planilha: clube, CPF e nome do jogador. O CPF deve ser válido e não pode estar cadastrado em outro clube.</p>
+          <p class="muted small">Informe clube, documento (CPF ou RG) e nome. O sistema identifica automaticamente o tipo e não permite documentos duplicados.</p>
           <form data-form="player">
             <div class="form-grid">
               <label>Clube*<select name="team_id" required>${teamOptions("", false)}</select></label>
-              <label>CPF*<input name="cpf" required inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+              <label>Documento* (CPF ou RG)<input name="cpf" required inputmode="text" maxlength="20" placeholder="Digite CPF ou RG"><small class="muted">CPF com 11 dígitos ou RG.</small></label>
               <label>Nome do jogador*<input name="name" required placeholder="Nome completo"></label>
               <button class="btn" ${D().teams.length ? "" : "disabled"}>Cadastrar jogador</button>
             </div>
@@ -686,11 +689,12 @@
     });
     const seen = new Map();
     return rawRows.map((r, i) => {
-      const row = { line: i + 2, team: pick(r, "team"), name: pick(r, "name"), cpf: Cpf.norm(pick(r, "cpf")), position: pick(r, "position"), status: "ok" };
+      const row = { line: i + 2, team: pick(r, "team"), name: pick(r, "name"), cpf: normalizeDocument(pick(r, "cpf")), position: pick(r, "position"), status: "ok" };
       if (!row.team) return { ...row, status: "erro", msg: "Clube vazio" };
       if (!row.name) return { ...row, status: "erro", msg: "Nome vazio" };
-      if (!row.cpf) return { ...row, status: "erro", msg: "CPF vazio" };
-      if (!Cpf.valid(row.cpf)) return { ...row, status: "erro", msg: "CPF inválido" };
+      if (!row.cpf) return { ...row, status: "erro", msg: "Documento vazio" };
+      if (documentType(row.cpf) === "CPF" && !Cpf.valid(row.cpf)) return { ...row, status: "erro", msg: "CPF inválido" };
+      if (documentType(row.cpf) === "RG" && !/^[0-9A-Z]{5,14}$/.test(row.cpf)) return { ...row, status: "erro", msg: "RG inválido" };
       const existing = byCpf.get(row.cpf) || [];
       if (existing.length) {
         const locations = existing.map(p => { const listedTeam = team(p.team_id); return p.name + " — " + (listedTeam?.name || "clube não identificado"); });
@@ -902,11 +906,13 @@
       toast("Clube salvo."); closeDialog();
     },
     async player(f) {
-      const cpf = Cpf.norm(f.cpf);
+      const cpf = normalizeDocument(f.cpf);
       if (!f.team_id || !f.name.trim()) throw new Error("Informe clube e nome.");
-      if (!Cpf.valid(cpf)) throw new Error("CPF inválido. Confira os 11 dígitos.");
-      const dup = D().players.find(p => p.cpf === cpf && p.id !== f.id);
-      if (dup) throw new Error(`Este CPF já está cadastrado em "${team(dup.team_id)?.name || "?"}" (${dup.name}). Um atleta não pode estar em dois clubes.`);
+      if (!cpf) throw new Error("Informe o CPF ou RG do jogador.");
+      if (documentType(cpf) === "CPF" && !Cpf.valid(cpf)) throw new Error("CPF inválido. Confira os 11 dígitos.");
+      if (documentType(cpf) === "RG" && !/^[0-9A-Z]{5,14}$/.test(cpf)) throw new Error("RG inválido. Informe de 5 a 14 caracteres alfanuméricos.");
+      const dup = D().players.find(p => normalizeDocument(p.cpf) === cpf && p.id !== f.id);
+      if (dup) throw new Error(`Este documento já está cadastrado para "${team(dup.team_id)?.name || "?"}" (${dup.name}). Não é permitido repetir o documento em outro cadastro.`);
       const data = { team_id: f.team_id, name: f.name.trim(), cpf };
       f.id ? await Store.update("players", f.id, data) : await Store.add("players", data);
       toast("Jogador salvo."); closeDialog();
