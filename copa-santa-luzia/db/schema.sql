@@ -82,6 +82,15 @@ create table suspensions (
   active     boolean not null default true
 );
 
+create table sponsors (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  tier text not null default 'oficial' check (tier in ('master','oficial','apoio')),
+  logo_url text, website text, instagram text, whatsapp text, description text,
+  sort_order int not null default 10, active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 -- observações / avisos gerais da organização
 create table notes (
   id          uuid primary key default gen_random_uuid(),
@@ -127,6 +136,7 @@ alter table matches enable row level security;
 alter table events enable row level security;
 alter table suspensions enable row level security;
 alter table notes enable row level security;
+alter table sponsors enable row level security;
 alter table tournament enable row level security;
 alter table users enable row level security;
 
@@ -136,12 +146,15 @@ create policy "public read matches" on matches for select to anon, authenticated
 create policy "public read events" on events for select to anon, authenticated using (true);
 create policy "public read suspensions" on suspensions for select to anon, authenticated using (true);
 create policy "public read notes" on notes for select to anon, authenticated using (true);
+create policy "public read sponsors" on sponsors for select to anon, authenticated using (active = true);
 create policy "public read tournament" on tournament for select to anon, authenticated using (true);
 
 -- CPF e tabela completa de jogadores: somente administrador autenticado.
 create policy "admin manage players" on players for all to authenticated
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+create policy "admin manage sponsors" on sponsors for all to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin') with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
 -- Todas as alterações exigem a role administrativa no app_metadata do JWT.
 create policy "admin manage teams" on teams for all to authenticated
