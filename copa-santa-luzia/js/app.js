@@ -316,6 +316,8 @@
     current = b.dataset.tab; render(); window.scrollTo({ top: 0 });
   });
   $("view").addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-tab]");
+    if (tab) { current = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); return; }
     const club = e.target.closest("[data-team]");
     if (club) { teamDialog(club.dataset.team); return; }
     const b = e.target.closest("[data-jf]");
