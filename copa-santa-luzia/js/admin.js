@@ -99,6 +99,15 @@
     });
   }
 
+  const sponsorWhatsappNumber = (value) => {
+    const digits = String(value || "").replace(/\\D/g, "");
+    if (!digits) return "";
+    return digits.startsWith("55") ? digits : "55" + digits;
+  };
+  const sponsorWhatsappInput = (value) => {
+    const digits = String(value || "").replace(/\\D/g, "");
+    return digits.startsWith("55") && digits.length > 11 ? digits.slice(2) : digits;
+  };
   const sponsorLogoField = (logo) => `<label class="sponsor-logo-field">Logotipo da empresa
     <input type="file" name="logo_file" accept="image/*" data-sponsor-logo-input>
     <input type="hidden" name="logo_url" value="${esc(logo || "")}" data-sponsor-logo-value>
@@ -557,7 +566,7 @@
       <label>Nome da empresa<input name="name" required maxlength="100" placeholder="Ex.: Mercado Santa Luzia"></label>
       <label>Categoria<select name="tier"><option value="master">Patrocinador master</option><option value="oficial" selected>Patrocinador oficial</option><option value="apoio">Apoiador</option></select></label>
       ${sponsorLogoField("")}<label>Site<input name="website" type="url" placeholder="https://..."></label>
-      <label>Instagram<input name="instagram" placeholder="https://instagram.com/empresa"></label><label>WhatsApp<input name="whatsapp" placeholder="https://wa.me/5588999999999"></label>
+      <label>Instagram<input name="instagram" placeholder="https://instagram.com/empresa"></label><label>WhatsApp<input name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(88) 99999-9999"></label>
       <label>Ordem de exibição<input name="sort_order" type="number" min="1" value="10"></label><label>Descrição curta<input name="description" maxlength="150"></label></div>
       <label class="sponsor-active-field"><input type="checkbox" name="active" value="true" checked> Exibir no site público</label><button class="btn">Salvar patrocinador</button></form></div>
       ${list.length ? `<div class="sponsor-admin-list">${list.map(s => `<article class="card sponsor-admin-row"><div class="sponsor-admin-logo">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="">` : "★"}</div><div class="sponsor-admin-info"><strong>${esc(s.name)}</strong><span>${s.tier === "master" ? "Master" : s.tier === "apoio" ? "Apoiador" : "Oficial"} · Ordem ${esc(s.sort_order ?? 10)}</span><small>${s.active === false ? "Oculto no site" : "Publicado"}</small></div><div class="row-actions"><button class="btn ghost sm" data-act="edit-sponsor" data-id="${s.id}">Editar</button><button class="btn danger sm" data-act="del-sponsor" data-id="${s.id}">Excluir</button></div></article>`).join("")}</div>` : empty("Nenhum patrocinador cadastrado ainda.")}`;
@@ -957,7 +966,7 @@
     async sponsor(f) {
       if (!f.name || !f.name.trim()) throw new Error("Informe o nome do patrocinador.");
       const uploadedLogo = (f.logo_url || "").trim() || null;
-      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(() => { const phone=sponsorWhatsappNumber(f.whatsapp); return phone ? "https://wa.me/"+phone : null; })(), description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
       await Store.add("sponsors", data); toast("Patrocinador cadastrado.");
     },
     async "sponsor-edit"(f) {
@@ -987,7 +996,7 @@
     "edit-player": (b) => openDialog(`<h2>Editar jogador</h2>${playerForm(player(b.dataset.id))}`),
     "del-player": async (b) => { if (confirm("Excluir este jogador?")) { await Store.removePlayer(b.dataset.id); toast("Jogador excluído."); } },
     "edit-match": (b) => matchDialog(b.dataset.id),
-    "edit-sponsor": (b) => { const s=Store.get("sponsors",b.dataset.id); openDialog(`<h2>Editar patrocinador</h2><form data-form="sponsor-edit" style="display:grid;gap:12px"><input type="hidden" name="id" value="${s.id}"><div class="form-grid"><label>Nome<input name="name" required value="${esc(s.name)}"></label><label>Categoria<select name="tier"><option value="master" ${s.tier==="master"?"selected":""}>Master</option><option value="oficial" ${s.tier==="oficial"?"selected":""}>Oficial</option><option value="apoio" ${s.tier==="apoio"?"selected":""}>Apoiador</option></select></label>${sponsorLogoField(s.logo_url)}<label>Site<input name="website" type="url" value="${esc(s.website||"")}"></label><label>Instagram<input name="instagram" value="${esc(s.instagram||"")}"></label><label>WhatsApp<input name="whatsapp" value="${esc(s.whatsapp||"")}"></label><label>Ordem<input name="sort_order" type="number" value="${esc(s.sort_order??10)}"></label><label>Descrição<input name="description" value="${esc(s.description||"")}"></label></div><label><input type="checkbox" name="active" value="true" ${s.active!==false?"checked":""}> Exibir no site público</label><div class="row-actions"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn">Salvar alterações</button></div></form>`); },
+    "edit-sponsor": (b) => { const s=Store.get("sponsors",b.dataset.id); openDialog(`<h2>Editar patrocinador</h2><form data-form="sponsor-edit" style="display:grid;gap:12px"><input type="hidden" name="id" value="${s.id}"><div class="form-grid"><label>Nome<input name="name" required value="${esc(s.name)}"></label><label>Categoria<select name="tier"><option value="master" ${s.tier==="master"?"selected":""}>Master</option><option value="oficial" ${s.tier==="oficial"?"selected":""}>Oficial</option><option value="apoio" ${s.tier==="apoio"?"selected":""}>Apoiador</option></select></label>${sponsorLogoField(s.logo_url)}<label>Site<input name="website" type="url" value="${esc(s.website||"")}"></label><label>Instagram<input name="instagram" value="${esc(s.instagram||"")}"></label><label>WhatsApp<input name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(sponsorWhatsappInput(s.whatsapp))}" placeholder="(88) 99999-9999"></label><label>Ordem<input name="sort_order" type="number" value="${esc(s.sort_order??10)}"></label><label>Descrição<input name="description" value="${esc(s.description||"")}"></label></div><label><input type="checkbox" name="active" value="true" ${s.active!==false?"checked":""}> Exibir no site público</label><div class="row-actions"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn">Salvar alterações</button></div></form>`); },
     "del-sponsor": async (b) => { const s=Store.get("sponsors",b.dataset.id); if(confirm(`Excluir o patrocinador "${s.name}"?`)){await Store.remove("sponsors",s.id);toast("Patrocinador excluído.");} },
     "del-match": async (b) => { if (confirm("Excluir este jogo e seus eventos?")) { await Store.removeMatch(b.dataset.id); toast("Jogo excluído."); } },
     "reset-ko": async () => {
