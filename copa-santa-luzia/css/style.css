@@ -563,3 +563,20 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
 .sponsor-card>strong{position:static!important;inset:auto!important;display:block!important;flex:0 0 auto!important;width:100%!important;margin:0!important;padding:0 5px!important;text-align:center!important;color:var(--text)!important;font-size:.92rem!important;line-height:1.25!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-shadow:none!important}
 .sponsor-card>small,.sponsor-card>.sponsor-visit{display:none!important}
 @media(max-width:560px){.sponsor-card .sponsor-logo-frame{height:142px!important;min-height:142px!important}.sponsor-card.featured .sponsor-logo-frame{height:170px!important;min-height:170px!important}.sponsor-card>strong{font-size:.82rem!important}}
+
+
+/* Logos dos patrocinadores preenchendo 100% do retângulo arredondado */
+.sponsor-card .sponsor-logo-frame{
+  padding:0!important;overflow:hidden!important;border-radius:16px!important;
+}
+.sponsor-card .sponsor-logo-wrap,
+.sponsor-card.featured .sponsor-logo-wrap{
+  width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+  overflow:hidden!important;border-radius:inherit!important;
+}
+.sponsor-card .sponsor-logo-wrap img,
+.sponsor-card.featured .sponsor-logo-wrap img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;
+  object-position:center!important;border-radius:inherit!important;
+}
