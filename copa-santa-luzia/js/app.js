@@ -248,7 +248,7 @@
     },
     patrocinadores() {
       const all = D().sponsors.filter(s => s.active !== false).sort((a,b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
-      const card = (s, featured) => `<a class="sponsor-card ${featured ? "featured" : ""}" href="${esc(s.website || s.instagram || s.whatsapp || "#")}" target="_blank" rel="noopener noreferrer"><span class="sponsor-logo-frame"><span class="sponsor-logo-wrap">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="Logo ${esc(s.name)}" loading="lazy">` : `<span class="sponsor-monogram">${esc(String(s.name).slice(0,2).toUpperCase())}</span>`}</span></span><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ""}<span class="sponsor-visit">Conhecer parceiro ↗</span></a>`;
+      const card = (s, featured) => `<a class="sponsor-card ${featured ? "featured" : ""}" ${sponsorLinkAttrs(s)}><span class="sponsor-logo-frame"><span class="sponsor-logo-wrap">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="Logo ${esc(s.name)}" loading="lazy">` : `<span class="sponsor-monogram">${esc(String(s.name).slice(0,2).toUpperCase())}</span>`}</span></span><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ""}<span class="sponsor-visit">Conhecer parceiro ↗</span></a>`;
       const master = all.filter(s => s.tier === "master"), official = all.filter(s => s.tier === "oficial"), supporters = all.filter(s => s.tier === "apoio");
       const section = (label, title, items, featured) => items.length ? `<section class="sponsor-section"><div class="sponsor-section-head"><span>${label}</span><h2>${title}</h2></div><div class="${featured ? "sponsor-feature-grid" : "sponsor-grid"}">${items.map(s => card(s, featured)).join("")}</div></section>` : "";
       return `<section class="sponsors-hero"><span class="sponsors-kicker">COPA SANTA LUZIA · PARCEIROS</span><h1>Quem acredita no esporte,<br><em>faz parte da nossa história.</em></h1><p>Nosso agradecimento às marcas que fortalecem o futebol e a comunidade.</p><div class="sponsors-count"><b>${String(all.length).padStart(2,"0")}</b><span>parceiros que fazem acontecer</span></div></section>${section("01 / DESTAQUE","Patrocinador master",master,true)}${section("02 / PARCERIA","Patrocinadores oficiais",official,false)}${section("03 / APOIO","Apoiadores",supporters,false)}<section class="sponsor-thanks"><span>JUNTOS PELO FUTEBOL</span><h2>O próximo parceiro da nossa história pode ser você.</h2><p>Entre em contato com a organização e conheça as oportunidades de patrocínio.</p><a href="https://www.instagram.com/copasanta.luzia/" target="_blank" rel="noopener noreferrer">Fale com a organização ↗</a></section>`;
@@ -287,6 +287,32 @@
       <div class='toolbar' style='margin:18px 0 0'><span class='spacer'></span><button class='btn ghost' data-dlgclose>Fechar</button></div>`;
     if (!d.open) d.showModal();
   }
+  function sponsorLinks(s) {
+    const links = [];
+    const clean = (v) => String(v || "").trim();
+    const waRaw = clean(s.whatsapp);
+    if (waRaw) {
+      const digits = waRaw.replace(/\D/g, "");
+      const phone = digits ? (digits.startsWith("55") ? digits : "55" + digits) : "";
+      const url = phone ? "https://wa.me/" + phone : (/^https?:\/\//i.test(waRaw) ? waRaw : "");
+      if (url) links.push({ label: "WhatsApp", url });
+    }
+    const site = clean(s.website);
+    if (site) links.push({ label: "Site", url: /^https?:\/\//i.test(site) ? site : "https://" + site });
+    const insta = clean(s.instagram);
+    if (insta) {
+      const url = /^https?:\/\//i.test(insta) ? insta : "https://www.instagram.com/" + insta.replace(/^@/, "");
+      links.push({ label: "Instagram", url });
+    }
+    return links.filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i);
+  }
+  function sponsorLinkAttrs(s) {
+    const links = sponsorLinks(s);
+    if (links.length === 1) return \`href="\${esc(links[0].url)}" target="_blank" rel="noopener noreferrer"\`;
+    if (links.length > 1) return \`href="#" data-sponsor-options="\${encodeURIComponent(JSON.stringify(links))}" title="\${esc(s.name)}"\`;
+    return \`href="#" aria-disabled="true"\`;
+  }
+
   function render() {
     const tabs = tabList();
     if (!tabs.some(([k]) => k === current)) current = tabs[0][0];
@@ -294,7 +320,7 @@
     const strip = current === "patrocinadores" ? "" : (() => {
       const sponsors = D().sponsors.filter(x => x.active !== false).sort((a,b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
       if (!sponsors.length) return "";
-      return `<section class="sponsor-strip"><div><span class="sponsors-kicker">QUEM APOIA A COPA</span><strong>Parceiros oficiais</strong></div><div class="sponsor-strip-track">${sponsors.map(x => `<a href="${esc(x.website || x.instagram || x.whatsapp || "#")}" target="_blank" rel="noopener noreferrer" title="${esc(x.name)}">${x.logo_url ? `<img src="${esc(x.logo_url)}" alt="${esc(x.name)}" loading="lazy">` : `<b>${esc(x.name)}</b>`}</a>`).join("")}</div><button class="sponsor-strip-link" data-tab="patrocinadores">Ver todos ↗</button></section>`;
+      return `<section class="sponsor-strip"><div><span class="sponsors-kicker">QUEM APOIA A COPA</span><strong>Parceiros oficiais</strong></div><div class="sponsor-strip-track">${sponsors.map(x => `<a ${sponsorLinkAttrs(x)}>${x.logo_url ? `<img src="${esc(x.logo_url)}" alt="${esc(x.name)}" loading="lazy">` : `<b>${esc(x.name)}</b>`}</a>`).join("")}</div><button class="sponsor-strip-link" data-tab="patrocinadores">Ver todos ↗</button></section>`;
     })();
     $("view").innerHTML = views[current]() + strip;
   }
@@ -316,6 +342,17 @@
     current = b.dataset.tab; render(); window.scrollTo({ top: 0 });
   });
   $("view").addEventListener("click", (e) => {
+    const sponsor = e.target.closest("[data-sponsor-options]");
+    if (sponsor) {
+      e.preventDefault();
+      let links = [];
+      try { links = JSON.parse(decodeURIComponent(sponsor.dataset.sponsorOptions)); } catch (_) {}
+      if (!links.length) return;
+      const dlg = $("dlg");
+      dlg.innerHTML = \`<div class="dialog-head"><h2>Onde deseja acessar?</h2><button class="icon-btn" data-dlgclose aria-label="Fechar">×</button></div><p class="muted small">\${esc(sponsor.title || sponsor.querySelector("strong")?.textContent || "Patrocinador")}</p><div class="sponsor-link-choices">\${links.map(x => \`<a class="btn" href="\${esc(x.url)}" target="_blank" rel="noopener noreferrer">\${esc(x.label)} ↗</a>\`).join("")}</div>\`;
+      if (!dlg.open) dlg.showModal();
+      return;
+    }
     const tab = e.target.closest("[data-tab]");
     if (tab) { current = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); return; }
     const club = e.target.closest("[data-team]");
