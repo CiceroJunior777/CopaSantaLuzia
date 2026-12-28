@@ -6,7 +6,7 @@
    Os nomes de campos são iguais às colunas de db/schema.sql.
    ============================================================ */
 (function () {
-  const COLLECTIONS = ["teams", "players", "matches", "events", "suspensions", "notes", "tournament"];
+  const COLLECTIONS = ["teams", "players", "matches", "events", "suspensions", "notes", "sponsors", "tournament"];
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   const DEFAULT_TOURNAMENT = {
@@ -108,7 +108,7 @@
   const LEGACY_STATUS = { agendado: "nao_iniciado", encerrado: "concluido" };
 
   const Store = {
-    data: { teams: [], players: [], matches: [], events: [], suspensions: [], notes: [], tournament: [] },
+    data: { teams: [], players: [], matches: [], events: [], suspensions: [], notes: [], sponsors: [], tournament: [] },
     COLLECTIONS,
     keepCpf: false,   // só o painel do administrador liga isto
 
