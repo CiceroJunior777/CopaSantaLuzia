@@ -388,11 +388,11 @@
         const dup = prev.filter(r => r.status === "duplicado").length, err = prev.filter(r => r.status === "erro").length;
         preview = `<div class="card"><h2>Pré-visualização</h2>
           <p><span class="pill green">${ok.length} serão importados</span>
-          ${dup ? ` <span class="pill yellow">${dup} já cadastrados (ignorados)</span>` : ""}
+          ${dup ? ` <span class="pill yellow">⚠ ${dup} duplicidade(s) identificada(s) — não serão importadas</span>` : ""}
           ${err ? ` <span class="pill red">${err} com erro (não serão importados)</span>` : ""}</p>
           <div class="table-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Linha</th><th class="l">Clube</th><th class="l">CPF</th><th class="l">Nome</th><th class="l">Situação</th></tr></thead><tbody>
           ${prev.map(r => `<tr><td>${r.line}</td><td class="l">${esc(r.team)}</td><td class="l">${esc(r.cpf ? Cpf.format(r.cpf) : "")}</td><td class="l">${esc(r.name)}</td>
-            <td class="l" style="white-space:normal">${r.status === "erro" ? `<span class="pill red">${esc(r.msg)}</span>` : r.status === "duplicado" ? '<span class="pill yellow">já cadastrado neste clube</span>'
+            <td class="l" style="white-space:normal">${r.status === "erro" ? `<span class="pill red">${esc(r.msg)}</span>` : r.status === "duplicado" ? `<span class="pill yellow">⚠ Duplicidade: ${esc(r.msg)}</span>`
               : r.status === "novo-clube" ? '<span class="pill green">ok · cria o clube</span>' : '<span class="pill green">ok</span>'}</td></tr>`).join("")}
           </tbody></table></div>
           <div class="toolbar" style="margin:12px 0 0"><button class="btn" data-act="import-confirm" ${ok.length ? "" : "disabled"}>Importar ${ok.length} jogador(es)</button>
@@ -402,7 +402,7 @@
         <p class="muted">Envie um arquivo <strong>.xlsx</strong>, <strong>.xls</strong> ou <strong>.csv</strong> com as colunas
         <code>Clube</code>, <code>CPF</code> e <code>Nome</code> (a primeira linha é o cabeçalho).</p>
         <ul class="muted small" style="margin:0 0 12px;padding-left:18px">
-          <li>O <strong>CPF é obrigatório e único</strong>: um atleta não pode entrar em dois clubes. Linhas com CPF inválido, repetido na planilha ou já cadastrado em <em>outro</em> clube são barradas.</li>
+          <li>O <strong>CPF é obrigatório e único</strong>. Se o jogador já estiver cadastrado, o sistema exibirá um aviso de duplicidade com o nome e o clube onde ele já está listado. Repetições dentro da própria planilha também serão identificadas pela linha e pelo clube.</li>
           <li>Se o Excel tirar os zeros à esquerda do CPF, o sistema completa automaticamente.</li>
           <li>Clubes que ainda não existem são criados automaticamente.</li></ul>
         <div class="dz"><input type="file" id="import-file" accept=".xlsx,.xls,.csv,.txt"></div>
