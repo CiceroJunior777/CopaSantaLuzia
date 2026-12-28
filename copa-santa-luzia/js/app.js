@@ -19,7 +19,7 @@
     const list = [];
     if (hasGroups) list.push(["classificacao", "Rank dos grupos"], ["ranking", "Ranking geral"]);
     list.push(["jogos", "Jogos"], ["matamata", "Mata-mata"], ["artilharia", "Artilharia"], ["cartoes", "Cartões"],
-      ["suspensos", "Suspensos"], ["clubes", "Clubes"], ["avisos", "Avisos"]);
+      ["suspensos", "Suspensos"], ["clubes", "Clubes"], ["patrocinadores", "Patrocinadores"], ["avisos", "Avisos"]);
     return list;
   }
 
@@ -245,6 +245,13 @@
           <p class="muted small" style="margin:0 0 10px">${n} jogador(es)</p>
           <button class="btn ghost sm" data-roster="${t.id}">Ver jogadores</button></div>`;
       }).join("")}</div>`;
+    },
+    patrocinadores() {
+      const all = D().sponsors.filter(s => s.active !== false).sort((a,b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+      const card = (s, featured) => `<a class="sponsor-card ${featured ? "featured" : ""}" href="${esc(s.website || s.instagram || s.whatsapp || "#")}" target="_blank" rel="noopener noreferrer"><span class="sponsor-logo-wrap">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="Logo ${esc(s.name)}" loading="lazy">` : `<span class="sponsor-monogram">${esc(String(s.name).slice(0,2).toUpperCase())}</span>`}</span><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ""}<span class="sponsor-visit">Conhecer parceiro ↗</span></a>`;
+      const master = all.filter(s => s.tier === "master"), official = all.filter(s => s.tier === "oficial"), supporters = all.filter(s => s.tier === "apoio");
+      const section = (label, title, items, featured) => items.length ? `<section class="sponsor-section"><div class="sponsor-section-head"><span>${label}</span><h2>${title}</h2></div><div class="${featured ? "sponsor-feature-grid" : "sponsor-grid"}">${items.map(s => card(s, featured)).join("")}</div></section>` : "";
+      return `<section class="sponsors-hero"><span class="sponsors-kicker">COPA SANTA LUZIA · PARCEIROS</span><h1>Quem acredita no esporte,<br><em>faz parte da nossa história.</em></h1><p>Nosso agradecimento às marcas que fortalecem o futebol e a comunidade.</p><div class="sponsors-count"><b>${String(all.length).padStart(2,"0")}</b><span>parceiros que fazem acontecer</span></div></section>${section("01 / DESTAQUE","Patrocinador master",master,true)}${section("02 / PARCERIA","Patrocinadores oficiais",official,false)}${section("03 / APOIO","Apoiadores",supporters,false)}<section class="sponsor-thanks"><span>JUNTOS PELO FUTEBOL</span><h2>O próximo parceiro da nossa história pode ser você.</h2><p>Entre em contato com a organização e conheça as oportunidades de patrocínio.</p><a href="https://www.instagram.com/copasanta.luzia/" target="_blank" rel="noopener noreferrer">Fale com a organização ↗</a></section>`;
     },
     avisos() {
       const sorted = [...D().notes].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
