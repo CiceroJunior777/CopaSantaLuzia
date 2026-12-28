@@ -580,3 +580,9 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
   max-width:none!important;max-height:none!important;object-fit:cover!important;
   object-position:center!important;border-radius:inherit!important;
 }
+
+
+/* Seletor de canais de contato dos patrocinadores */
+#dlg .sponsor-link-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#dlg .sponsor-link-choices .btn{display:inline-flex;align-items:center;justify-content:center;min-width:120px;text-decoration:none}
+.sponsor-card[aria-disabled="true"]{cursor:default}
