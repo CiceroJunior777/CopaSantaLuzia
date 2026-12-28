@@ -291,7 +291,12 @@
     const tabs = tabList();
     if (!tabs.some(([k]) => k === current)) current = tabs[0][0];
     $("tabs").innerHTML = tabs.map(([k, label]) => `<button class="tab ${k === current ? "active" : ""}" data-tab="${k}">${label}</button>`).join("");
-    $("view").innerHTML = views[current]();
+    const strip = current === "patrocinadores" ? "" : (() => {
+      const sponsors = D().sponsors.filter(x => x.active !== false).sort((a,b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+      if (!sponsors.length) return "";
+      return `<section class="sponsor-strip"><div><span class="sponsors-kicker">QUEM APOIA A COPA</span><strong>Parceiros oficiais</strong></div><div class="sponsor-strip-track">${sponsors.map(x => `<a href="${esc(x.website || x.instagram || x.whatsapp || "#")}" target="_blank" rel="noopener noreferrer" title="${esc(x.name)}">${x.logo_url ? `<img src="${esc(x.logo_url)}" alt="${esc(x.name)}" loading="lazy">` : `<b>${esc(x.name)}</b>`}</a>`).join("")}</div><button class="sponsor-strip-link" data-tab="patrocinadores">Ver todos ↗</button></section>`;
+    })();
+    $("view").innerHTML = views[current]() + strip;
   }
 
   async function showApp() {
