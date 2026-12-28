@@ -99,32 +99,16 @@
     });
   }
 
-  function sponsorImageData(file) {
-    return new Promise((resolve, reject) => {
-      if (!file || !file.size) return resolve(null);
-      if (!file.type || !file.type.startsWith("image/")) return reject(new Error("Escolha um arquivo de imagem."));
-      if (file.size > 12 * 1024 * 1024) return reject(new Error("A imagem deve ter no máximo 12 MB."));
-      const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
-        try {
-          const maxW = 1200, maxH = 900, scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/webp", 0.86));
-        } catch (err) { reject(new Error("Não foi possível processar essa imagem.")); }
-        finally { URL.revokeObjectURL(url); }
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não foi possível abrir essa imagem.")); };
-      img.src = url;
-    });
-  }
-  const sponsorLogoField = (logo) => `<label>Logotipo da empresa
+  const sponsorLogoField = (logo) => `<label class="sponsor-logo-field">Logotipo da empresa
     <input type="file" name="logo_file" accept="image/*" data-sponsor-logo-input>
-    <small class="muted">Envie PNG, JPG ou WebP. A imagem será otimizada automaticamente.</small>
-    <input type="hidden" name="logo_url" value="${esc(logo || "")}">
+    <input type="hidden" name="logo_url" value="${esc(logo || "")}" data-sponsor-logo-value>
     <span class="sponsor-upload-preview" data-sponsor-logo-preview>${logo ? `<img src="${esc(logo)}" alt="Prévia do logotipo">` : "Selecionar imagem"}</span>
+    <div class="sponsor-crop-tools" data-sponsor-crop hidden>
+      <p class="muted small">Ajuste o enquadramento quadrado 1500 × 1500 px. Arraste a imagem e ajuste o zoom.</p>
+      <canvas data-sponsor-crop-canvas width="300" height="300"></canvas>
+      <label>Zoom <input type="range" min="1" max="3" step=".01" value="1" data-sponsor-crop-zoom></label>
+      <button type="button" class="btn ghost sm" data-sponsor-crop-cancel>Cancelar recorte</button>
+    </div>
   </label>`;
 
   const download = (name, text, mime) => {
@@ -972,13 +956,13 @@
     },
     async sponsor(f) {
       if (!f.name || !f.name.trim()) throw new Error("Informe o nome do patrocinador.");
-      const uploadedLogo = await sponsorImageData(f.logo_file);
-      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      const uploadedLogo = (f.logo_url || "").trim() || null;
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
       await Store.add("sponsors", data); toast("Patrocinador cadastrado.");
     },
     async "sponsor-edit"(f) {
       const uploadedLogo = await sponsorImageData(f.logo_file);
-      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo || (f.logo_url || "").trim() || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:uploadedLogo, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
       await Store.update("sponsors", f.id, data); closeDialog(); toast("Patrocinador atualizado.");
     }
   };
@@ -1100,14 +1084,36 @@
   document.addEventListener("change", async (e) => {
     const el = e.target;
     if (el.matches("[data-sponsor-logo-input]")) {
-      const file = el.files && el.files[0], preview = el.closest("label").querySelector("[data-sponsor-logo-preview]");
-      if (file && preview) {
-        if (!file.type.startsWith("image/")) { el.value = ""; toast("Escolha um arquivo de imagem.", true); return; }
-        if (file.size > 12 * 1024 * 1024) { el.value = ""; toast("A imagem deve ter no máximo 12 MB.", true); return; }
-        const reader = new FileReader();
-        reader.onload = () => { preview.innerHTML = "<img src='" + String(reader.result).replace(/'/g, "%27") + "' alt='Prévia do logotipo'>"; };
-        reader.readAsDataURL(file);
-      }
+      const file = el.files && el.files[0], field = el.closest(".sponsor-logo-field");
+      if (!file || !field) return;
+      if (!file.type.startsWith("image/")) { el.value = ""; toast("Escolha um arquivo de imagem.", true); return; }
+      if (file.size > 12 * 1024 * 1024) { el.value = ""; toast("A imagem deve ter no máximo 12 MB.", true); return; }
+      const crop = field.querySelector("[data-sponsor-crop]"), canvas = field.querySelector("[data-sponsor-crop-canvas]");
+      const zoomControl = field.querySelector("[data-sponsor-crop-zoom]"), preview = field.querySelector("[data-sponsor-logo-preview]");
+      const hidden = field.querySelector("[data-sponsor-logo-value]"), ctx = canvas.getContext("2d");
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        crop.hidden = false; let zoom = 1, ox = 0, oy = 0, dragging = false, px = 0, py = 0;
+        const size = 300, scale = () => Math.max(size / img.naturalWidth, size / img.naturalHeight);
+        const dims = () => ({w:img.naturalWidth*scale()*zoom,h:img.naturalHeight*scale()*zoom});
+        const clamp = () => { const d=dims(); ox=Math.max(-(d.w-size)/2,Math.min((d.w-size)/2,ox)); oy=Math.max(-(d.h-size)/2,Math.min((d.h-size)/2,oy)); };
+        const draw = () => { clamp(); const d=dims(); ctx.clearRect(0,0,size,size); ctx.fillStyle="#101a14"; ctx.fillRect(0,0,size,size); ctx.drawImage(img,(size-d.w)/2+ox,(size-d.h)/2+oy,d.w,d.h); };
+        const saveCrop = () => {
+          const out=document.createElement("canvas"); out.width=out.height=1500; const o=out.getContext("2d"),d=dims(),ratio=5;
+          o.drawImage(img,((size-d.w)/2+ox)*ratio,((size-d.h)/2+oy)*ratio,d.w*ratio,d.h*ratio);
+          const data=out.toDataURL("image/webp",.88); hidden.value=data; preview.innerHTML="<img src='"+data+"' alt='Prévia do logotipo'>";
+        };
+        zoomControl.value="1"; zoomControl.oninput=()=>{zoom=Number(zoomControl.value);draw();};
+        canvas.onpointerdown=e=>{dragging=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId);};
+        canvas.onpointermove=e=>{if(!dragging)return;const factor=size/canvas.getBoundingClientRect().width;ox+=(e.clientX-px)*factor;oy+=(e.clientY-py)*factor;px=e.clientX;py=e.clientY;draw();};
+        canvas.onpointerup=canvas.onpointercancel=()=>{dragging=false;};
+        field.querySelector("[data-sponsor-crop-cancel]").onclick=()=>{crop.hidden=true;el.value="";URL.revokeObjectURL(url);};
+        const apply=()=>{saveCrop();crop.hidden=true;URL.revokeObjectURL(url);};
+        let applyButton=field.querySelector("[data-sponsor-crop-apply]");
+        if(!applyButton){applyButton=document.createElement("button");applyButton.type="button";applyButton.className="btn sm";applyButton.dataset.sponsorCropApply="";applyButton.textContent="Aplicar recorte";field.querySelector("[data-sponsor-crop-cancel]").before(applyButton);}
+        applyButton.onclick=apply; draw();
+      };
+      img.onerror=()=>{URL.revokeObjectURL(url);toast("Não foi possível abrir essa imagem.",true);}; img.src=url;
       return;
     }
     try {
