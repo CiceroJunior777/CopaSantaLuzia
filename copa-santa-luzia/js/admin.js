@@ -260,7 +260,7 @@
     <div class="form-grid">
       <label>Clube*<select name="team_id" required>${teamOptions(p.team_id || filterTeam)}</select></label>
       <label>Nome do jogador*<input name="name" required value="${esc(p.name || "")}"></label>
-      <label>Documento* (CPF ou RG)<input name="cpf" required inputmode="text" maxlength="20" placeholder="Digite CPF ou RG" value="${esc(p.cpf ? documentDisplay(p.cpf) : "")}"><small class="muted">Identificação automática: CPF com 11 dígitos ou RG.</small></label>
+      <label>Documento* (CPF ou RG)<input name="cpf" required inputmode="text" maxlength="20" placeholder="Digite CPF ou RG" value="${esc(p.cpf ? documentDisplay(p.cpf) : "")}"></label>
       <button class="btn">${p.id ? "Salvar" : "Adicionar jogador"}</button>
     </div></form>`;
 
