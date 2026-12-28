@@ -485,3 +485,26 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview:hover{background:v
 label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
   display:block;max-width:100px;max-height:28px;width:auto;height:auto;object-fit:contain
 }
+
+
+/* Editor de logotipo: recorte quadrado 1500x1500 com zoom e arraste */
+.sponsor-logo-field{min-width:0;display:flex;flex-direction:column;gap:7px}
+.sponsor-logo-field>[data-sponsor-logo-input]{position:absolute;width:1px;height:1px;padding:0;opacity:0;pointer-events:none}
+.sponsor-logo-field .sponsor-upload-preview{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:38px;height:38px;margin:0;padding:0 13px;border:1px solid var(--accent2);border-radius:8px;background:var(--accent2);color:#fff;font-size:.8rem;font-weight:700;cursor:pointer}
+.sponsor-logo-field .sponsor-upload-preview img{max-width:110px;max-height:30px;object-fit:contain}
+.sponsor-crop-tools{display:grid;gap:9px;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.sponsor-crop-tools[hidden]{display:none}
+.sponsor-crop-tools canvas{display:block;width:min(100%,300px);aspect-ratio:1;justify-self:center;border-radius:8px;background:#101a14;touch-action:none;cursor:grab}
+.sponsor-crop-tools label{display:flex;align-items:center;gap:10px}
+.sponsor-crop-tools input[type=range]{flex:1;min-width:0}
+
+/* Cartões públicos: logotipo em destaque e nome verde no rodapé */
+.sponsor-card{position:relative;isolation:isolate;min-height:245px;padding:12px;overflow:hidden;display:block;border-radius:16px;background:linear-gradient(145deg,#10251a,#07140e);text-align:center}
+.sponsor-card.featured{min-height:290px}
+.sponsor-logo-wrap,.sponsor-card.featured .sponsor-logo-wrap{position:absolute;inset:12px 12px 42px;width:auto;height:auto;display:grid;place-items:center;z-index:0}
+.sponsor-logo-wrap img,.sponsor-card.featured .sponsor-logo-wrap img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 5px 12px rgba(0,0,0,.32))}
+.sponsor-monogram{width:100%;height:100%;border-radius:12px;font-size:clamp(2rem,5vw,3.5rem)}
+.sponsor-card>strong{position:absolute;z-index:2;left:8px;right:8px;bottom:9px;margin:0;color:#39e36c;font-size:.82rem;line-height:1.15;font-weight:900;letter-spacing:.035em;text-shadow:0 2px 3px #000,0 0 12px rgba(35,230,100,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sponsor-card>small,.sponsor-card>.sponsor-visit{display:none}
+.sponsor-card:hover{transform:translateY(-3px);border-color:#28c85a;box-shadow:0 14px 30px rgba(0,0,0,.28)}
+@media(max-width:560px){.sponsor-card{min-height:190px;padding:9px}.sponsor-card.featured{min-height:220px}.sponsor-logo-wrap,.sponsor-card.featured .sponsor-logo-wrap{inset:9px 9px 36px}.sponsor-card>strong{bottom:8px;font-size:.72rem}}
