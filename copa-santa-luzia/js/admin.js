@@ -361,7 +361,8 @@
     clubes() {
       const ts = sortedTeams();
       return `<div class="card"><h2>${ts.length ? "Novo clube" : "Cadastre o primeiro clube"}</h2>${teamForm()}</div>
-        ${ts.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th class="l">Clube</th><th>Sigla</th><th>Grupo</th><th>Jogadores</th><th></th></tr></thead><tbody>
+        ${ts.length ? `<div class="card"><div class="toolbar"><div><h2>Gerenciar clubes em massa</h2><p class="muted small">A exclusão em massa também remove jogadores, partidas, eventos e suspensões vinculados.</p></div><span class="spacer"></span><button class="btn danger" data-act="del-all-teams">Apagar todos os clubes (${ts.length})</button></div></div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th class="l">Clube</th><th>Sigla</th><th>Grupo</th><th>Jogadores</th><th></th></tr></thead><tbody>
         ${ts.map((t, i) => `<tr><td>${i + 1}</td><td class="l"><div class="team-cell">${badge(t)}<strong>${esc(t.name)}</strong></div></td>
           <td>${esc(t.short || "—")}</td><td>${esc(t.grp || "—")}</td>
           <td>${D().players.filter(p => p.team_id === t.id).length}</td>
@@ -370,7 +371,7 @@
           <button class="btn ghost sm" data-act="logo-team" data-id="${t.id}">${t.logo ? "Alterar logo" : "Adicionar logo"}</button>
           <button class="btn ghost sm" data-act="edit-team" data-id="${t.id}">Editar</button>
           <button class="btn danger sm" data-act="del-team" data-id="${t.id}">Excluir</button></div></td></tr>`).join("")}
-        </tbody></table></div>` : ""}`;
+        </tbody></table></div>` : ""}`);
     },
 
     /* ============ JOGADORES ============ */
@@ -987,6 +988,24 @@
     "del-team": async (b) => {
       const t = team(b.dataset.id);
       if (confirm(`Excluir "${t.name}" e TODOS os seus jogadores, jogos e eventos?`)) { await Store.removeTeam(t.id); toast("Clube excluído."); }
+    },
+    "del-all-teams": async () => {
+      const teams = [...D().teams];
+      if (!teams.length) return;
+      const playerCount = D().players.length;
+      const matchCount = D().matches.length;
+      if (!confirm(`ATENÇÃO: apagar os ${teams.length} clubes e todos os ${playerCount} jogadores, ${matchCount} jogos e seus eventos/suspensões vinculados? Patrocinadores e observações serão preservados.`)) return;
+      if (prompt("Para confirmar definitivamente, digite APAGAR CLUBES:") !== "APAGAR CLUBES") {
+        toast("Exclusão cancelada.");
+        return;
+      }
+      await showLoading("Apagando clubes", "Removendo clubes e todos os registros esportivos vinculados.");
+      try {
+        for (const t of teams) await Store.removeTeam(t.id);
+        filterTeam = "";
+        q = "";
+        toast("Todos os clubes e seus dados vinculados foram excluídos.");
+      } finally { hideLoading(); }
     },
     "edit-player": (b) => openDialog(`<h2>Editar jogador</h2>${playerForm(player(b.dataset.id))}`),
     "del-player": async (b) => { if (confirm("Excluir este jogador?")) { await Store.removePlayer(b.dataset.id); toast("Jogador excluído."); } },
