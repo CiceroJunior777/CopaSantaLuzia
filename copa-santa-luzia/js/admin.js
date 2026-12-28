@@ -371,7 +371,7 @@
           <button class="btn ghost sm" data-act="logo-team" data-id="${t.id}">${t.logo ? "Alterar logo" : "Adicionar logo"}</button>
           <button class="btn ghost sm" data-act="edit-team" data-id="${t.id}">Editar</button>
           <button class="btn danger sm" data-act="del-team" data-id="${t.id}">Excluir</button></div></td></tr>`).join("")}
-        </tbody></table></div>` : ""}`);
+        </tbody></table></div>` : ""}`;
     },
 
     /* ============ JOGADORES ============ */
