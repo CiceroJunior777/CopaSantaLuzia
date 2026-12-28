@@ -20,7 +20,7 @@
 
   const TABS = [
     ["campeonato", "Campeonato"], ["clubes", "Clubes"], ["jogadores", "Jogadores"], ["importar", "Adicionar jogador"],
-    ["jogos", "Jogos e resultados"], ["matamata", "Mata-mata"], ["suspensoes", "Suspensões"], ["obs", "Observações"], ["dados", "Dados e banco"]
+    ["jogos", "Jogos e resultados"], ["matamata", "Mata-mata"], ["suspensoes", "Suspensões"], ["patrocinadores", "Patrocinadores"], ["obs", "Observações"], ["dados", "Dados e banco"]
   ];
   let current = "campeonato";
   let filterTeam = "", q = "", fStage = "todos", fStatus = "todos";
@@ -538,6 +538,18 @@
     },
 
     /* ============ OBSERVAÇÕES ============ */
+    patrocinadores() {
+      const list = [...D().sponsors].sort((a,b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+      return `<div class="card sponsor-admin-intro"><span class="sponsors-kicker">ÁREA COMERCIAL</span><h2>Parceiros que fazem a Copa acontecer</h2><p class="muted">Cadastre as marcas e escolha o nível de destaque na página pública.</p></div>
+      <div class="card"><h2>Adicionar patrocinador</h2><form data-form="sponsor" style="display:grid;gap:12px"><div class="form-grid">
+      <label>Nome da empresa<input name="name" required maxlength="100" placeholder="Ex.: Mercado Santa Luzia"></label>
+      <label>Categoria<select name="tier"><option value="master">Patrocinador master</option><option value="oficial" selected>Patrocinador oficial</option><option value="apoio">Apoiador</option></select></label>
+      <label>Logotipo (URL da imagem)<input name="logo_url" type="url" placeholder="https://..."></label><label>Site<input name="website" type="url" placeholder="https://..."></label>
+      <label>Instagram<input name="instagram" placeholder="https://instagram.com/empresa"></label><label>WhatsApp<input name="whatsapp" placeholder="https://wa.me/5588999999999"></label>
+      <label>Ordem de exibição<input name="sort_order" type="number" min="1" value="10"></label><label>Descrição curta<input name="description" maxlength="150"></label></div>
+      <label class="sponsor-active-field"><input type="checkbox" name="active" value="true" checked> Exibir no site público</label><button class="btn">Salvar patrocinador</button></form></div>
+      ${list.length ? `<div class="sponsor-admin-list">${list.map(s => `<article class="card sponsor-admin-row"><div class="sponsor-admin-logo">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="">` : "★"}</div><div class="sponsor-admin-info"><strong>${esc(s.name)}</strong><span>${s.tier === "master" ? "Master" : s.tier === "apoio" ? "Apoiador" : "Oficial"} · Ordem ${esc(s.sort_order ?? 10)}</span><small>${s.active === false ? "Oculto no site" : "Publicado"}</small></div><div class="row-actions"><button class="btn ghost sm" data-act="edit-sponsor" data-id="${s.id}">Editar</button><button class="btn danger sm" data-act="del-sponsor" data-id="${s.id}">Excluir</button></div></article>`).join("")}</div>` : empty("Nenhum patrocinador cadastrado ainda.")}`;
+    },
     obs() {
       const ns = [...D().notes].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       return `<div class="card"><h2>Nova observação / aviso</h2><form data-form="note" style="display:grid;gap:10px">
@@ -952,6 +964,8 @@
     "edit-player": (b) => openDialog(`<h2>Editar jogador</h2>${playerForm(player(b.dataset.id))}`),
     "del-player": async (b) => { if (confirm("Excluir este jogador?")) { await Store.removePlayer(b.dataset.id); toast("Jogador excluído."); } },
     "edit-match": (b) => matchDialog(b.dataset.id),
+    "edit-sponsor": (b) => { const s=Store.get("sponsors",b.dataset.id); openDialog(`<h2>Editar patrocinador</h2><form data-form="sponsor-edit" style="display:grid;gap:12px"><input type="hidden" name="id" value="${s.id}"><div class="form-grid"><label>Nome<input name="name" required value="${esc(s.name)}"></label><label>Categoria<select name="tier"><option value="master" ${s.tier==="master"?"selected":""}>Master</option><option value="oficial" ${s.tier==="oficial"?"selected":""}>Oficial</option><option value="apoio" ${s.tier==="apoio"?"selected":""}>Apoiador</option></select></label><label>Logotipo (URL)<input name="logo_url" type="url" value="${esc(s.logo_url||"")}"></label><label>Site<input name="website" type="url" value="${esc(s.website||"")}"></label><label>Instagram<input name="instagram" value="${esc(s.instagram||"")}"></label><label>WhatsApp<input name="whatsapp" value="${esc(s.whatsapp||"")}"></label><label>Ordem<input name="sort_order" type="number" value="${esc(s.sort_order??10)}"></label><label>Descrição<input name="description" value="${esc(s.description||"")}"></label></div><label><input type="checkbox" name="active" value="true" ${s.active!==false?"checked":""}> Exibir no site público</label><div class="row-actions"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn">Salvar alterações</button></div></form>`); },
+    "del-sponsor": async (b) => { const s=Store.get("sponsors",b.dataset.id); if(confirm(`Excluir o patrocinador "${s.name}"?`)){await Store.remove("sponsors",s.id);toast("Patrocinador excluído.");} },
     "del-match": async (b) => { if (confirm("Excluir este jogo e seus eventos?")) { await Store.removeMatch(b.dataset.id); toast("Jogo excluído."); } },
     "reset-ko": async () => {
       if (!confirm("Apagar todo o mata-mata (jogos, gols e cartões dessa fase)? A fase de grupos não é alterada.")) return;
