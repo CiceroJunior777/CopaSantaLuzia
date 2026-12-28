@@ -941,6 +941,15 @@
     async note(f) {
       await Store.add("notes", { title: f.title.trim(), text: f.text.trim(), created_at: new Date().toISOString() });
       toast("Observação publicada.");
+    },
+    async sponsor(f) {
+      if (!f.name || !f.name.trim()) throw new Error("Informe o nome do patrocinador.");
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:(f.logo_url || "").trim() || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      await Store.add("sponsors", data); toast("Patrocinador cadastrado.");
+    },
+    async "sponsor-edit"(f) {
+      const data = { name:f.name.trim(), tier:f.tier || "oficial", logo_url:(f.logo_url || "").trim() || null, website:(f.website || "").trim() || null, instagram:(f.instagram || "").trim() || null, whatsapp:(f.whatsapp || "").trim() || null, description:(f.description || "").trim() || null, sort_order:int(f.sort_order) || 10, active:f.active === "true" };
+      await Store.update("sponsors", f.id, data); closeDialog(); toast("Patrocinador atualizado.");
     }
   };
 
