@@ -651,7 +651,10 @@
   /* CPF é a chave: valida formato/dígitos, bloqueia repetição na planilha e CPF já usado em OUTRO clube */
   function buildPreview(rawRows) {
     const teamByName = new Map(D().teams.map(t => [norm(t.name), t]));
-    const byCpf = new Map(D().players.filter(p => p.cpf).map(p => [p.cpf, p]));
+    const byCpf = new Map();
+    D().players.filter(p => p.cpf).forEach(p => {
+      const list = byCpf.get(p.cpf) || []; list.push(p); byCpf.set(p.cpf, list);
+    });
     const seen = new Map();
     return rawRows.map((r, i) => {
       const row = { line: i + 2, team: pick(r, "team"), name: pick(r, "name"), cpf: Cpf.norm(pick(r, "cpf")), position: pick(r, "position"), status: "ok" };
@@ -659,15 +662,13 @@
       if (!row.name) return { ...row, status: "erro", msg: "Nome vazio" };
       if (!row.cpf) return { ...row, status: "erro", msg: "CPF vazio" };
       if (!Cpf.valid(row.cpf)) return { ...row, status: "erro", msg: "CPF inválido" };
-      const ex = byCpf.get(row.cpf);
-      if (ex) {
-        const exTeam = team(ex.team_id);
-        return norm(exTeam?.name) === norm(row.team) ? { ...row, status: "duplicado" }
-          : { ...row, status: "erro", msg: `CPF já está no clube "${exTeam?.name || "?"}" (${ex.name})` };
+      const existing = byCpf.get(row.cpf) || [];
+      if (existing.length) {
+        const locations = existing.map(p => { const listedTeam = team(p.team_id); return p.name + " — " + (listedTeam?.name || "clube não identificado"); });
+        return { ...row, status: "duplicado", msg: "Já cadastrado: " + locations.join("; ") };
       }
       const prev = seen.get(row.cpf);
-      if (prev) return norm(prev.team) === norm(row.team) ? { ...row, status: "duplicado" }
-        : { ...row, status: "erro", msg: `CPF repetido na linha ${prev.line} (clube "${prev.team}")` };
+      if (prev) return { ...row, status: "duplicado", msg: "Também aparece na linha " + prev.line + " da planilha, como " + prev.name + " — clube: " + prev.team };
       seen.set(row.cpf, row);
       return teamByName.has(norm(row.team)) ? row : { ...row, status: "novo-clube" };
     });
