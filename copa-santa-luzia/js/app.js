@@ -308,9 +308,9 @@
   }
   function sponsorLinkAttrs(s) {
     const links = sponsorLinks(s);
-    if (links.length === 1) return \`href="\${esc(links[0].url)}" target="_blank" rel="noopener noreferrer"\`;
-    if (links.length > 1) return \`href="#" data-sponsor-options="\${encodeURIComponent(JSON.stringify(links))}" title="\${esc(s.name)}"\`;
-    return \`href="#" aria-disabled="true"\`;
+    if (links.length === 1) return `href="\${esc(links[0].url)}" target="_blank" rel="noopener noreferrer"`;
+    if (links.length > 1) return `href="#" data-sponsor-options="\${encodeURIComponent(JSON.stringify(links))}" title="\${esc(s.name)}"`;
+    return `href="#" aria-disabled="true"`;
   }
 
   function render() {
@@ -349,7 +349,7 @@
       try { links = JSON.parse(decodeURIComponent(sponsor.dataset.sponsorOptions)); } catch (_) {}
       if (!links.length) return;
       const dlg = $("dlg");
-      dlg.innerHTML = \`<div class="dialog-head"><h2>Onde deseja acessar?</h2><button class="icon-btn" data-dlgclose aria-label="Fechar">×</button></div><p class="muted small">\${esc(sponsor.title || sponsor.querySelector("strong")?.textContent || "Patrocinador")}</p><div class="sponsor-link-choices">\${links.map(x => \`<a class="btn" href="\${esc(x.url)}" target="_blank" rel="noopener noreferrer">\${esc(x.label)} ↗</a>\`).join("")}</div>\`;
+      dlg.innerHTML = `<div class="dialog-head"><h2>Onde deseja acessar?</h2><button class="icon-btn" data-dlgclose aria-label="Fechar">×</button></div><p class="muted small">\${esc(sponsor.title || sponsor.querySelector("strong")?.textContent || "Patrocinador")}</p><div class="sponsor-link-choices">\${links.map(x => `<a class="btn" href="\${esc(x.url)}" target="_blank" rel="noopener noreferrer">\${esc(x.label)} ↗</a>`).join("")}</div>`;
       if (!dlg.open) dlg.showModal();
       return;
     }
