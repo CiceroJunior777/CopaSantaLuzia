@@ -432,7 +432,7 @@
           <form data-form="player">
             <div class="form-grid">
               <label>Clube*<select name="team_id" required>${teamOptions("", false)}</select></label>
-              <label>Documento* (CPF ou RG)<input name="cpf" required inputmode="text" maxlength="20" placeholder="Digite CPF ou RG"><small class="muted">CPF com 11 dígitos ou RG.</small></label>
+              <label>Documento* (CPF ou RG)<input name="cpf" required inputmode="text" maxlength="20" placeholder="Digite CPF ou RG"></label>
               <label>Nome do jogador*<input name="name" required placeholder="Nome completo"></label>
               <button class="btn" ${D().teams.length ? "" : "disabled"}>Cadastrar jogador</button>
             </div>
