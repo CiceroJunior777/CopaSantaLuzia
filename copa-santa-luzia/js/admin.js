@@ -352,12 +352,7 @@
             <span class="muted small">${n} clubes → ${Math.ceil(n / 4)} grupo(s). Depois do sorteio você pode mover qualquer clube de grupo.</span></div>
           ${groupBoxes ? `<div class="groups-grid">${groupBoxes}</div>` : ""}</div>
 
-        <div class="card"><h2>4. Jogos da fase de grupos</h2>
-          <p class="muted small">O sorteio agenda aos domingos: 4 jogos por domingo (08:00, 10:00, 14:00 e 16:00). Cada equipe terá pelo menos um domingo de descanso entre partidas. Na fase de ida com 5 grupos, o último domingo terá 2 jogos. Modo atual: <strong>${t.legs === "ida" ? "só ida" : "ida e volta"}</strong> (altere no passo 1).</p>
-          <form data-form="gen-group-matches"><div class="form-grid">
-            <label>Primeiro domingo da programação<input type="date" name="start" required></label>
-            <button class="btn" ${v.ok ? "" : "disabled"}>🎲 Sortear jogos</button></div></form>
-          ${v.ok ? "" : `<p class="muted small" style="margin:8px 0 0">Defina os grupos (cada um com 4 clubes) para liberar o sorteio.</p>`}</div>`
+`
         : `<div class="card"><h2>2. Chaveamento</h2><p class="muted">Neste formato os clubes entram direto na chave. Sorteie os confrontos na aba <strong>Mata-mata</strong>.</p>
           <button class="btn" data-goto="matamata">Ir para Mata-mata →</button></div>`}`;
     },
