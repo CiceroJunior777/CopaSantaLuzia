@@ -685,7 +685,8 @@
     const teamByName = new Map(D().teams.map(t => [norm(t.name), t]));
     const byCpf = new Map();
     D().players.filter(p => p.cpf).forEach(p => {
-      const list = byCpf.get(p.cpf) || []; list.push(p); byCpf.set(p.cpf, list);
+      const key = normalizeDocument(p.cpf);
+      const list = byCpf.get(key) || []; list.push(p); byCpf.set(key, list);
     });
     const seen = new Map();
     return rawRows.map((r, i) => {
@@ -1078,7 +1079,7 @@
     "download-template": () => download("modelo-jogadores-atualizado.csv",
       "﻿Clube;Documento;Nome\r\nTigres FC;" + Cpf.format(Cpf.make(111222333)) + ";Carlos Silva\r\nTigres FC;" + Cpf.format(Cpf.make(444555666)) + ";Diego Souza\r\nÁguias United;" + Cpf.format(Cpf.make(777888999)) + ";Rafael Lima\r\n", "text/csv;charset=utf-8"),
     "export-players": () => download("jogadores.csv", "﻿Clube;Documento;Nome\r\n" +
-      D().players.map(p => [team(p.team_id)?.name, p.cpf ? Cpf.format(p.cpf) : "", p.name].map(csvCell).join(";")).join("\r\n"), "text/csv;charset=utf-8"),
+      D().players.map(p => [team(p.team_id)?.name, p.cpf ? documentDisplay(p.cpf) : "", p.name].map(csvCell).join(";")).join("\r\n"), "text/csv;charset=utf-8"),
     "export-json": () => download("campeonato-backup-" + new Date().toISOString().slice(0, 10) + ".json", Store.exportJSON(), "application/json"),
     seed: async () => { if (confirm("Isso substitui os dados atuais pelos dados de exemplo. Continuar?")) { await Store.seedDemo(); toast("Dados de exemplo carregados."); } },
     "clear-all": async () => { if (confirm("Apagar TODOS os dados? Essa ação não pode ser desfeita.")) { await Store.clearAll(); toast("Dados apagados."); } }
