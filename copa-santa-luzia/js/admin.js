@@ -124,7 +124,7 @@
     <input type="file" name="logo_file" accept="image/*" data-sponsor-logo-input>
     <small class="muted">Envie PNG, JPG ou WebP. A imagem será otimizada automaticamente.</small>
     <input type="hidden" name="logo_url" value="${esc(logo || "")}">
-    <span class="sponsor-upload-preview" data-sponsor-logo-preview>${logo ? `<img src="${esc(logo)}" alt="Prévia do logotipo">` : "Nenhuma imagem selecionada"}</span>
+    <span class="sponsor-upload-preview" data-sponsor-logo-preview>${logo ? `<img src="${esc(logo)}" alt="Prévia do logotipo">` : "Selecionar imagem"}</span>
   </label>`;
 
   const download = (name, text, mime) => {
