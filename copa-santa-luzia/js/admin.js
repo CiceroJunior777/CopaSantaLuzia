@@ -535,20 +535,30 @@
         html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${t.ko_byes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
       const bracketPhases = phases.filter(p => p.no >= 2);
+      const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, index, label) => {
-        const home = team(m.home_id), away = team(m.away_id);
-        const winner = Stats.winnerOf(m);
-        const slot = (club, score, id) => `<div class="ko-bracket-team ${winner && winner === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? `${badge(club)}<span>${esc(club.name)}</span>` : `<span>${label || "Aguardando definição"}</span>`}<b>${score == null ? "—" : esc(score)}</b></div>`;
-        return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small>${slot(home, m.home_score, m.home_id)}${slot(away, m.away_score, m.away_id)}${m.home_pen != null && m.away_pen != null ? `<em>Pênaltis: ${esc(m.home_pen)} × ${esc(m.away_pen)}</em>` : ""}</article>`;
+        const home = m && team(m.home_id), away = m && team(m.away_id);
+        const winner = m && Stats.winnerOf(m);
+        const slot = (club, score, id, pending) => `<div class="ko-bracket-team ${winner && winner === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? `${badge(club)}<span>${esc(club.name)}</span>` : `<span>${pending || label || "Aguardando definição"}</span>`}<b>${score == null ? "—" : esc(score)}</b></div>`;
+        return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small>${slot(home, m?.home_score, m?.home_id, "Vencedor da fase anterior")}${slot(away, m?.away_score, m?.away_id, "Vencedor da fase anterior")}${m && m.home_pen != null && m.away_pen != null ? `<em>Pênaltis: ${esc(m.home_pen)} × ${esc(m.away_pen)}</em>` : ""}</article>`;
       };
       const bracketRound = (p, side, list) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${list.map((m, i) => bracketMatch(m, i, "Aguardando confronto")).join("")}</div></div>`;
       if (bracketPhases.length) {
         const rounds = bracketPhases;
         const activeRounds = rounds.filter(p => p.matches.length > 1);
+        const firstCount = activeRounds[0]?.matches.length || 0;
+        const future = [];
+        let nextCount = firstCount ? Math.floor(firstCount / 2) : 0;
+        while (nextCount >= 2) {
+          if (!activeRounds.some(p => p.matches.length === nextCount)) future.push({ label: phaseName(nextCount), matches: Array(nextCount).fill(null) });
+          nextCount = Math.floor(nextCount / 2);
+        }
         const finalPhase = rounds.find(p => p.matches.length === 1);
-        const leftRounds = activeRounds.map(p => ({ phase:p, matches:p.matches.slice(0, Math.ceil(p.matches.length / 2)) }));
-        const rightRounds = [...activeRounds].reverse().map(p => ({ phase:p, matches:p.matches.slice(Math.ceil(p.matches.length / 2)).reverse() }));
-        html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Modelo Copa do Mundo</small></div><p class="muted small">Acompanhe os clubes dos dois lados da chave e veja quem avança até a decisão.</p><div class="ko-bracket-scroll"><div class="ko-bracket">
+        const pendingFinal = !finalPhase;
+        const allActive = [...activeRounds, ...future];
+        const leftRounds = allActive.map(p => ({ phase:p, matches:p.matches.slice(0, Math.ceil(p.matches.length / 2)) }));
+        const rightRounds = [...allActive].reverse().map(p => ({ phase:p, matches:p.matches.slice(Math.ceil(p.matches.length / 2)).reverse() }));
+        html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Modelo Copa do Mundo</small></div><p class="muted small">Acompanhe os clubes dos dois lados da chave e veja o caminho pelas oitavas, quartas, semifinais e decisão.</p><div class="ko-bracket-scroll"><div class="ko-bracket">
           <div class="ko-bracket-half ko-bracket-half-left">${leftRounds.map(x => bracketRound(x.phase, "left", x.matches)).join("")}</div>
           <div class="ko-bracket-final">${finalPhase ? bracketRound(finalPhase, "final", finalPhase.matches) : `<div class="ko-bracket-round"><h3>FINAL</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div>`}</div>
           <div class="ko-bracket-half ko-bracket-half-right">${rightRounds.map(x => bracketRound(x.phase, "right", x.matches)).join("")}</div>
