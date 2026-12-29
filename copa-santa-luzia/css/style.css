@@ -603,3 +603,38 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
 .ko-waiting-slot{display:grid;gap:6px;margin:14px 0;padding:14px 16px;border:1px dashed rgba(34,197,94,.55);border-left:4px solid #22c55e;border-radius:10px;background:rgba(34,197,94,.07)}
 .ko-waiting-slot strong{color:#42d879;font-size:.9rem}.ko-waiting-slot span{color:var(--muted);font-size:.8rem;line-height:1.55}
 .ko-pending-phase{border-style:dashed}
+
+
+/* Chaveamento estilo Copa do Mundo — mata-mata administrativo */
+.ko-bracket-wrap{overflow:hidden}
+.ko-bracket-scroll{width:100%;overflow-x:auto;padding:12px 2px 18px;scrollbar-width:thin}
+.ko-bracket{min-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.72fr) minmax(0,1fr);align-items:stretch;gap:22px}
+.ko-bracket-half{display:flex;align-items:stretch;gap:14px;min-width:0}
+.ko-bracket-half-left{justify-content:flex-end}
+.ko-bracket-half-right{justify-content:flex-start}
+.ko-bracket-round{display:flex;flex-direction:column;justify-content:space-around;min-width:0;flex:1;gap:14px}
+.ko-bracket-round h3{margin:0 0 4px;text-align:center;color:var(--accent);font-size:.76rem;letter-spacing:.04em}
+.ko-bracket-round-matches{display:flex;flex:1;flex-direction:column;justify-content:space-around;gap:14px}
+.ko-bracket-match{position:relative;min-width:145px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);box-shadow:0 5px 14px rgba(0,0,0,.12)}
+.ko-bracket-match>small{display:block;margin:0 0 6px;color:var(--muted);font-size:.58rem;font-weight:800;letter-spacing:.06em}
+.ko-bracket-team{display:flex;align-items:center;gap:6px;min-height:31px;padding:5px 6px;border-radius:6px;background:rgba(255,255,255,.035);font-size:.68rem}
+.ko-bracket-team+ .ko-bracket-team{margin-top:4px}
+.ko-bracket-team>span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ko-bracket-team>b{font-size:.72rem;font-variant-numeric:tabular-nums}
+.ko-bracket-team .team-badge,.ko-bracket-team .badge{width:19px;height:19px;flex:none}
+.ko-bracket-team.is-winner{background:rgba(34,197,94,.14);color:#45df79;font-weight:800}
+.ko-bracket-team.is-pending{color:var(--muted);border:1px dashed rgba(148,163,184,.25)}
+.ko-bracket-final{display:flex;align-items:center;min-width:0}
+.ko-bracket-final .ko-bracket-round{justify-content:center}
+.ko-bracket-final .ko-bracket-match{min-width:170px;border-color:rgba(34,197,94,.42);box-shadow:0 10px 26px rgba(34,197,94,.08)}
+.ko-bracket-match em{display:block;margin-top:5px;color:var(--muted);font-size:.6rem;font-style:normal}
+.ko-bracket-pending{min-height:440px}
+.ko-bracket-final-placeholder{margin:auto 0}
+@media(max-width:700px){
+ .ko-bracket-scroll{overflow-x:auto;overscroll-behavior-x:contain}
+ .ko-bracket{min-width:940px;gap:12px}
+ .ko-bracket-half{gap:8px}
+ .ko-bracket-match{min-width:128px;padding:6px}
+ .ko-bracket-team{font-size:.62rem;min-height:29px}
+ .ko-bracket-round h3{font-size:.68rem}
+}
