@@ -167,7 +167,7 @@
 
   /* Primeira fase. q = [{id, grp, rank, p, sg, gp}]. fromGroups: usa o desempenho na fase de grupos;
      senão, sorteio puro. Se o nº de clubes não for potência de 2, os melhores recebem "bye". */
-  function koFirstRound(q, fromGroups) {
+  function koFirstRound(q, fromGroups, rule = "cross_groups") {
     const n = q.length, size = pow2ceil(n), byeCount = size - n;
     const groups = [...new Set(q.map(x => x.grp))].sort();
     const performance = (a, b) => {
@@ -192,7 +192,7 @@
       : shuffle(q);
     const byes = seeds.slice(0, byeCount).map(x => x.id);
     const playing = seeds.slice(byeCount);
-    const cross = fromGroups && byeCount === 0 && groups.length >= 2 && groups.length % 2 === 0 &&
+    const cross = rule !== "ranking" && fromGroups && byeCount === 0 && groups.length >= 2 && groups.length % 2 === 0 &&
       q.length === groups.length * 2 && q.every(x => x.rank <= 2);
     const pairs = [];
     if (specialFiveGroups) {
