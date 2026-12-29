@@ -519,6 +519,7 @@
         <div class="team-cell" style="justify-content:center">${badge(champ)}<strong style="font-size:1.3rem">${esc(champ.name)}</strong></div></div>`;
 
       const last = phases[phases.length - 1];
+      html += `<div class="card ko-planner"><h2>Planejamento das fases</h2><p class="muted small">Defina o critério de cruzamento e mantenha clubes do mesmo grupo em lados opostos da chave até a final, sempre que a composição permitir.</p><form data-form="ko-plan"><div class="form-grid"><label>Regra dos confrontos<select name="ko_rule"><option value="cross_groups" ${t.ko_rule !== "ranking" ? "selected" : ""}>1º de um grupo × 2º de outro (cruzamento entre grupos)</option><option value="ranking" ${t.ko_rule === "ranking" ? "selected" : ""}>Ranking geral (melhor campanha × pior campanha)</option></select></label><label class="ko-plan-check"><input type="checkbox" name="avoid_same_group_until_final" value="true" ${t.avoid_same_group_until_final !== false ? "checked" : ""}> Evitar clubes do mesmo grupo antes da final</label><button class="btn">Salvar planejamento</button></div></form><p class="muted small">As fases ficam separadas abaixo como Fase 1, Fase 2 e seguintes.</p></div>`;
       const winners = last.matches.map(Stats.winnerOf);
       const resolved = winners.every(Boolean);
       const byes = last.no === 1 ? t.ko_byes : [];
@@ -531,7 +532,7 @@
       if (t.format === "grupos" && last.no === 1 && t.ko_byes.length) {
         html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${t.ko_byes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
-      html += phases.map(p => `<h2 style="margin:16px 0 8px">${esc(p.label)}</h2>${matchTable(p.matches)}`).join("");
+      html += phases.map(p => `<section class="ko-phase-section"><div class="ko-phase-heading"><span>FASE ${p.no}</span><h2>${esc(p.label)}</h2><small>${p.matches.length} confronto(s)</small></div>${matchTable(p.matches)}</section>`).join("");
       html += `<div style="margin-top:18px"><button class="btn danger sm" data-act="reset-ko">Refazer mata-mata (apaga esta chave)</button></div>`;
       return html;
     },
@@ -885,6 +886,10 @@
       toast(isTwenty ? "Repescagem gerada. Os 15 classificados aguardam o vencedor para completar as oitavas." : `${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
       } finally { hideLoading(); }
     },
+    async "ko-plan"(f) {
+      await Store.saveTournament({ ko_rule: f.ko_rule === "ranking" ? "ranking" : "cross_groups", avoid_same_group_until_final: f.avoid_same_group_until_final === "true" });
+      toast("Planejamento das fases salvo.");
+    },
     async "ko-next"(f) {
       const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
       const winners = last.matches.map(Stats.winnerOf);
@@ -892,7 +897,8 @@
       const byes = last.no === 1 ? t.ko_byes : [];
       const parts = [...byes, ...winners];
       if (parts.length < 2) throw new Error("Não há clubes suficientes para uma nova fase.");
-      const pairs = Tournament.koNextRound(parts, byes.length > 0);
+      const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
+      const pairs = Tournament.koNextRound(parts, byes.length > 0, groupById, t.avoid_same_group_until_final !== false);
       const ms = Tournament.koMatches(pairs, { phase: Tournament.phaseLabel(parts.length), phase_no: last.no + 1, round: last.no + 1 })
         .map((m, i) => ({ ...m, date: stamp(f.start, i) }));
       await Store.addMany("matches", ms);
