@@ -18,7 +18,9 @@ create table tournament (
   -- ordem dos 5 critérios de desempate (1º, 2º, ...). Valores possíveis:
   -- wins | goal_diff | goals_for | head_to_head | fair_play
   tiebreakers   jsonb not null default '["wins","goal_diff","goals_for","head_to_head","fair_play"]',
-  ko_byes       jsonb not null default '[]'                         -- ids de clubes que folgaram na 1ª fase do mata-mata
+  ko_byes       jsonb not null default '[]',                        -- ids de clubes que folgaram na 1ª fase do mata-mata
+  ko_rule       text not null default 'cross_groups' check (ko_rule in ('cross_groups','ranking')),
+  avoid_same_group_until_final boolean not null default true
 );
 
 create table teams (
