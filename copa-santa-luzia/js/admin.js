@@ -541,20 +541,19 @@
         const slot = (club, score, id) => `<div class="ko-bracket-team ${winner && winner === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? `${badge(club)}<span>${esc(club.name)}</span>` : `<span>${label || "Aguardando definição"}</span>`}<b>${score == null ? "—" : esc(score)}</b></div>`;
         return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small>${slot(home, m.home_score, m.home_id)}${slot(away, m.away_score, m.away_id)}${m.home_pen != null && m.away_pen != null ? `<em>Pênaltis: ${esc(m.home_pen)} × ${esc(m.away_pen)}</em>` : ""}</article>`;
       };
-      const bracketRound = (p, side, reverse) => {
-        const list = reverse ? [...p.matches].reverse() : p.matches;
-        return `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${list.map((m, i) => bracketMatch(m, i, "Aguardando confronto")).join("")}</div></div>`;
-      };
+      const bracketRound = (p, side, list) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${list.map((m, i) => bracketMatch(m, i, "Aguardando confronto")).join("")}</div></div>`;
       if (bracketPhases.length) {
         const rounds = bracketPhases;
-        const leftRounds = rounds.slice(0, -1).filter(p => p.matches.length > 1);
-        const finalPhase = rounds.find(p => p.matches.length === 1) || rounds[rounds.length - 1];
-        const rightRounds = [...leftRounds].reverse();
+        const activeRounds = rounds.filter(p => p.matches.length > 1);
+        const finalPhase = rounds.find(p => p.matches.length === 1);
+        const leftRounds = activeRounds.map(p => ({ phase:p, matches:p.matches.slice(0, Math.ceil(p.matches.length / 2)) }));
+        const rightRounds = [...activeRounds].reverse().map(p => ({ phase:p, matches:p.matches.slice(Math.ceil(p.matches.length / 2)).reverse() }));
         html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Modelo Copa do Mundo</small></div><p class="muted small">Acompanhe os clubes dos dois lados da chave e veja quem avança até a decisão.</p><div class="ko-bracket-scroll"><div class="ko-bracket">
-          <div class="ko-bracket-half ko-bracket-half-left">${leftRounds.map(p => bracketRound(p, "left", false)).join("")}</div>
-          <div class="ko-bracket-final">${bracketRound(finalPhase, "final", false)}</div>
-          <div class="ko-bracket-half ko-bracket-half-right">${rightRounds.map(p => bracketRound(p, "right", true)).join("")}</div>
+          <div class="ko-bracket-half ko-bracket-half-left">${leftRounds.map(x => bracketRound(x.phase, "left", x.matches)).join("")}</div>
+          <div class="ko-bracket-final">${finalPhase ? bracketRound(finalPhase, "final", finalPhase.matches) : `<div class="ko-bracket-round"><h3>FINAL</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div>`}</div>
+          <div class="ko-bracket-half ko-bracket-half-right">${rightRounds.map(x => bracketRound(x.phase, "right", x.matches)).join("")}</div>
         </div></div></section>`;
+      }
       } else if (last.no === 1 && t.ko_byes && t.ko_byes.length) {
         html += `<section class="card ko-bracket-wrap ko-bracket-awaiting"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Oitavas de final</h2><small>16 clubes · 8 jogos</small></div><p class="muted small">A estrutura da chave está reservada. Os confrontos serão preenchidos automaticamente quando a repescagem terminar, sem alterar os clubes já classificados.</p><div class="ko-bracket-scroll"><div class="ko-bracket ko-bracket-pending"><div class="ko-bracket-half ko-bracket-half-left"><div class="ko-bracket-round"><h3>Lado esquerdo</h3><div class="ko-bracket-round-matches">${Array.from({length:4},(_,i)=>`<article class="ko-bracket-match"><small>OITAVAS · JOGO ${i+1}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Aguardando definição</span><b>—</b></div></article>`).join("")}</div></div></div><div class="ko-bracket-final"><div class="ko-bracket-round"><h3>Final</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div></div><div class="ko-bracket-half ko-bracket-half-right"><div class="ko-bracket-round"><h3>Lado direito</h3><div class="ko-bracket-round-matches">${Array.from({length:4},(_,i)=>`<article class="ko-bracket-match"><small>OITAVAS · JOGO ${i+5}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Aguardando definição</span><b>—</b></div></article>`).join("")}</div></div></div></div></div></section>`;
       }
