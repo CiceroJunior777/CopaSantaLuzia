@@ -597,3 +597,9 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
 .ko-phase-heading>span{display:inline-flex;padding:5px 9px;border-radius:7px;background:rgba(34,197,94,.14);color:#39d76b;font-size:.68rem;font-weight:900;letter-spacing:.08em}
 .ko-phase-heading h2{margin:0!important;font-size:1.1rem}.ko-phase-heading small{margin-left:auto;color:var(--muted)}
 @media(max-width:560px){.ko-phase-section{padding:9px}.ko-phase-heading{flex-wrap:wrap}.ko-phase-heading small{width:100%;margin-left:0}}
+
+
+/* Vaga pendente da repescagem na chave do mata-mata */
+.ko-waiting-slot{display:grid;gap:6px;margin:14px 0;padding:14px 16px;border:1px dashed rgba(34,197,94,.55);border-left:4px solid #22c55e;border-radius:10px;background:rgba(34,197,94,.07)}
+.ko-waiting-slot strong{color:#42d879;font-size:.9rem}.ko-waiting-slot span{color:var(--muted);font-size:.8rem;line-height:1.55}
+.ko-pending-phase{border-style:dashed}
