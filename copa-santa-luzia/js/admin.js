@@ -876,7 +876,7 @@
         if (fourths.length !== 2) throw new Error("Não foi possível identificar os dois melhores quartos colocados.");
         r = { pairs: [[fourths[0].id, fourths[1].id]], byes: q2.map(x => x.id), size: 16 };
       } else {
-        r = Tournament.koFirstRound(q2, fromGroups);
+        r = Tournament.koFirstRound(q2, fromGroups, t.ko_rule || "cross_groups");
       }
       const firstLabel = isTwenty ? "Repescagem · disputa pela 16ª vaga" : r.byes.length ? `Fase preliminar · ${r.pairs.length} confrontos` : Tournament.phaseLabel(r.size);
       const ms = Tournament.koMatches(r.pairs, { phase: firstLabel, phase_no: 1, round: 1 })
