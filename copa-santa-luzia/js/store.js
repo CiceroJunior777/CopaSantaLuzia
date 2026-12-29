@@ -15,7 +15,9 @@
     advance: 2,                    // classificados por grupo
     legs: "ida",                   // "ida" (só ida) | "ida-volta"
     tiebreakers: ["wins", "goal_diff", "goals_for", "head_to_head", "fair_play"],
-    ko_byes: []                    // clubes que folgaram na 1ª fase do mata-mata
+    ko_byes: [],                   // clubes que folgaram na 1ª fase do mata-mata
+    ko_rule: "cross_groups",
+    avoid_same_group_until_final: true
   };
 
   /* ---------- Adaptador 1: localStorage (testes) ---------- */
