@@ -476,7 +476,9 @@
         <label>Data e hora do 1º jogo (opcional)<input type="datetime-local" name="start"></label>
         <button class="btn">${btn}</button></div></form>`;
 
+      const plannerForm = `<div class="card ko-planner"><h2>Planejamento das fases</h2><p class="muted small">Escolha como os classificados serão cruzados. Exemplo: 1º do Grupo A × 2º do Grupo B e 1º do Grupo B × 2º do Grupo A. O sistema evita confrontos entre clubes do mesmo grupo antes da final quando a chave permitir.</p><form data-form="ko-plan"><div class="form-grid"><label>Regra dos confrontos<select name="ko_rule"><option value="cross_groups" ${t.ko_rule !== "ranking" ? "selected" : ""}>Cruzamento entre grupos (1º × 2º)</option><option value="ranking" ${t.ko_rule === "ranking" ? "selected" : ""}>Ranking geral (melhor campanha × pior campanha)</option></select></label><label class="ko-plan-check"><input type="checkbox" name="avoid_same_group_until_final" value="true" ${t.avoid_same_group_until_final !== false ? "checked" : ""}> Evitar clubes do mesmo grupo antes da final</label><button class="btn">Salvar planejamento</button></div></form></div>`;
       if (!phases.length) {
+        html += plannerForm;
         if (t.format === "grupos") {
           const gm = D().matches.filter(m => !Stats.isKO(m)), done = gm.length > 0 && gm.every(m => m.status === "concluido");
           const groupNames = [...new Set(D().teams.map(x => x.grp).filter(Boolean))];
