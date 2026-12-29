@@ -535,6 +535,7 @@
         html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${t.ko_byes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
       html += phases.map(p => `<section class="ko-phase-section"><div class="ko-phase-heading"><span>FASE ${p.no}</span><h2>${esc(p.label)}</h2><small>${p.matches.length} confronto(s)</small></div>${matchTable(p.matches)}</section>`).join("");
+      if (last.no === 1 && t.ko_byes && t.ko_byes.length) html += `<section class="ko-phase-section ko-pending-phase"><div class="ko-phase-heading"><span>FASE 2</span><h2>Oitavas de final</h2><small>8 confrontos planejados</small></div><div class="ko-waiting-slot"><strong>1 vaga aguardando o vencedor da repescagem</strong><span>Os 15 clubes classificados diretamente já estão reservados na chave. Assim que a repescagem for concluída, o vencedor será encaixado e os 8 jogos das oitavas serão criados automaticamente.</span></div></section>`;
       html += `<div style="margin-top:18px"><button class="btn danger sm" data-act="reset-ko">Refazer mata-mata (apaga esta chave)</button></div>`;
       return html;
     },
