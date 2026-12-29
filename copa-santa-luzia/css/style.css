@@ -586,3 +586,14 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
 #dlg .sponsor-link-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 #dlg .sponsor-link-choices .btn{display:inline-flex;align-items:center;justify-content:center;min-width:120px;text-decoration:none}
 .sponsor-card[aria-disabled="true"]{cursor:default}
+
+
+/* Planejamento do mata-mata: fases organizadas e responsivas */
+.ko-planner{border-color:rgba(34,197,94,.28)}
+.ko-plan-check{display:flex!important;flex-direction:row!important;align-items:center;gap:9px;min-height:42px}
+.ko-plan-check input{width:auto!important;flex:none}
+.ko-phase-section{margin:22px 0 28px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.018)}
+.ko-phase-heading{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ko-phase-heading>span{display:inline-flex;padding:5px 9px;border-radius:7px;background:rgba(34,197,94,.14);color:#39d76b;font-size:.68rem;font-weight:900;letter-spacing:.08em}
+.ko-phase-heading h2{margin:0!important;font-size:1.1rem}.ko-phase-heading small{margin-left:auto;color:var(--muted)}
+@media(max-width:560px){.ko-phase-section{padding:9px}.ko-phase-heading{flex-wrap:wrap}.ko-phase-heading small{width:100%;margin-left:0}}
