@@ -508,7 +508,7 @@
             ${qs.length ? `<h3>${twentyTeams ? "Ranking geral — 15 classificados" : fourGroups ? "Classificados — 8 clubes" : "Classificados"}</h3><div class="table-wrap" style="margin-bottom:12px"><table><thead><tr>${twentyTeams ? "<th>Rank</th>" : ""}<th class="l">Grupo</th><th>Pos.</th><th class="l">Clube</th><th>P</th><th>SG</th>${twentyTeams ? "<th>Situação</th>" : ""}</tr></thead><tbody>
               ${(twentyTeams ? rankedQs : qs).map((x, i) => `<tr class="${twentyTeams ? "top" : ""}">${twentyTeams ? `<td>${i + 1}º</td>` : ""}<td class="l">${esc(x.group || "—")}</td><td>${x.pos}º</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td>${twentyTeams ? `<td>Classificado direto</td>` : ""}</tr>`).join("")}</tbody></table></div>` : ""}
             ${twentyTeams ? `<h3>Repescagem — ranking dos 4º colocados</h3><p class="muted small">Os dois melhores quartos colocados disputam uma partida. O vencedor completa as 16 vagas das oitavas.</p><div class="table-wrap"><table><thead><tr><th>Rank</th><th class="l">Grupo</th><th class="l">Clube</th><th>P</th><th>SG</th></tr></thead><tbody>${fourths.map((x, i) => `<tr class="top"><td>${i + 1}º</td><td class="l">${esc(x.group)}</td><td class="l"><div class="team-cell">${badge(x.team)}${esc(x.team.name)}</div></td><td class="pts">${x.p}</td><td>${x.sg}</td></tr>`).join("") || `<tr><td colspan="5">A classificação dos grupos ainda não está disponível.</td></tr>`}</tbody></table></div>` : ""}
-            ${gm.length ? startForm("ko-first", twentyTeams ? "Gerar repescagem e chave" : "Gerar 1ª fase do mata-mata") : ""}</div>`;
+            ${gm.length ? startForm("ko-first", twentyTeams ? "Planejar jogos do mata-mata" : "Gerar 1ª fase do mata-mata") : ""}${twentyTeams ? `<div class="ko-waiting-slot"><strong>Vaga aguardando repescagem</strong><span>O vencedor da repescagem ocupará automaticamente a vaga restante das oitavas. Os 15 classificados diretos ficam aguardando a definição do adversário.</span></div>` : ""}</div>`;
         } else {
           html += `<div class="card"><h2>Mata-mata direto</h2>
             <p class="muted">Os ${D().teams.length} clubes cadastrados são sorteados de forma aleatória na chave. Se o número não for potência de 2, alguns clubes sorteados avançam direto (folga).</p>
@@ -1046,6 +1046,22 @@
       if (s === "concluido" && Stats.isKO(m) && !Stats.winnerOf({ ...m, ...patch }))
         throw new Error("No mata-mata o jogo não pode terminar empatado: informe os pênaltis em “Salvar dados do jogo”.");
       await Store.update("matches", m.id, patch);
+      // Ao concluir a repescagem, monta automaticamente as oitavas com os 15 classificados e o vencedor.
+      if (s === "concluido" && Stats.isKO(m)) {
+        const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
+        if (last && last.no === 1 && last.matches.every(x => x.status === "concluido" && Stats.winnerOf(x)) &&
+            t.ko_byes && t.ko_byes.length && !phases.some(x => x.no === 2)) {
+          const winners = last.matches.map(Stats.winnerOf);
+          const parts = [...t.ko_byes, ...winners];
+          const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
+          const pairs = Tournament.koNextRound(parts, true, groupById, t.avoid_same_group_until_final !== false);
+          const next = Tournament.koMatches(pairs, { phase: Tournament.phaseLabel(parts.length), phase_no: 2, round: 2 });
+          await Store.addMany("matches", next);
+          await Store.saveTournament({ ko_byes: [] });
+          toast("Repescagem concluída. O vencedor foi encaixado e as oitavas foram geradas automaticamente.");
+          render(); return;
+        }
+      }
       toast("Status: " + UI.STATUS[s] + "."); matchDialog(m.id);
     },
     score: async (b) => {
