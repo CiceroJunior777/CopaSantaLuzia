@@ -220,11 +220,35 @@
   }
 
   /* Fases seguintes: vencedores (e clubes que folgaram). */
-  function koNextRound(teamIds, hasByes) {
-    const pairs = [];
-    if (hasByes) for (let i = 0; i < teamIds.length / 2; i++) pairs.push([teamIds[i], teamIds[teamIds.length - 1 - i]]);
-    else for (let i = 0; i + 1 < teamIds.length; i += 2) pairs.push([teamIds[i], teamIds[i + 1]]);
-    return pairs;
+  function koNextRound(teamIds, hasByes, groupById = {}, avoidSameGroup = true) {
+    const ids = [...teamIds], pairs = [];
+    if (hasByes) {
+      while (ids.length >= 2) {
+        const a = ids.shift();
+        let index = ids.findIndex(id => !avoidSameGroup || !groupById[a] || !groupById[id] || groupById[a] !== groupById[id]);
+        if (index < 0) index = 0;
+        pairs.push([a, ids.splice(index, 1)[0]]);
+      }
+      return pairs;
+    }
+    // Busca um emparelhamento sem clubes do mesmo grupo sempre que isso for possível.
+    function solve(rest) {
+      if (!rest.length) return [];
+      const a = rest[0];
+      const candidates = rest.slice(1).sort((x, y) => {
+        const ax = groupById[a] && groupById[a] === groupById[x] ? 1 : 0;
+        const ay = groupById[a] && groupById[a] === groupById[y] ? 1 : 0;
+        return ax - ay;
+      });
+      for (const b of candidates) {
+        const same = groupById[a] && groupById[a] === groupById[b];
+        if (avoidSameGroup && same && rest.length > 2) continue;
+        const result = solve(rest.filter(id => id !== a && id !== b));
+        if (result) return [[a, b], ...result];
+      }
+      return null;
+    }
+    return solve(ids) || ids.reduce((out, id, i) => { if (i % 2 === 0 && ids[i + 1]) out.push([id, ids[i + 1]]); return out; }, []);
   }
 
   const koMatches = (pairs, { phase, phase_no, round }) =>
