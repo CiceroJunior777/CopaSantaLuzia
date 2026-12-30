@@ -142,7 +142,10 @@
       (map[no] = map[no] || { no, label: m.phase || "Mata-mata", matches: [] }).matches.push(m);
     });
     return Object.values(map).sort((a, b) => a.no - b.no)
-      .map(p => ({ ...p, matches: p.matches.sort((x, y) => String(x.date).localeCompare(String(y.date)) || String(x.id).localeCompare(String(y.id))) }));
+      .map(p => ({ ...p, matches: p.matches.sort((x, y) =>
+        Number(x.bracket_order ?? 999999) - Number(y.bracket_order ?? 999999) ||
+        String(x.date || "").localeCompare(String(y.date || "")) || String(x.id).localeCompare(String(y.id))
+      ) }));
   }
   function champion(data, byes) {
     const ph = koPhases(data), last = ph[ph.length - 1];
