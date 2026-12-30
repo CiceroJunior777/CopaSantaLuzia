@@ -255,6 +255,37 @@
       } else {
         html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Quartas · Semifinais · Final</small></div><p class="muted small">A chave será preenchida assim que os classificados forem definidos.</p></section>`;
       }
+      // Relação das fases no mesmo padrão informativo do painel administrativo,
+      // sem controles de edição. Completa os espaços mesmo quando a fase já começou.
+      const phaseDefinitions = [
+        { no: 1, label: "Repescagem", count: 1 },
+        { no: 2, label: "Oitavas de final", count: 8 },
+        { no: 3, label: "Quartas de final", count: 4 },
+        { no: 4, label: "Semifinais", count: 2 },
+        { no: 5, label: "Final", count: 1 }
+      ];
+      const phaseSections = phaseDefinitions.map(def => {
+        const actual = phases.find(p => Number(p.no) === def.no);
+        if (actual) {
+          const ordered = [...actual.matches].sort((a, b) =>
+            Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
+            String(a.date || "").localeCompare(String(b.date || ""))
+          );
+          const slots = Math.max(def.count, ordered.length);
+          return { ...def, matches: Array.from({ length: slots }, (_, i) => ordered[i] || null), exists: true };
+        }
+        // Não exibe repescagem/oitavas artificiais quando o formato não as utiliza.
+        if (def.no === 1 && !D().matches.some(m => Stats.isKO(m) && Number(m.phase_no || 1) === 1)) return null;
+        if (def.no === 2 && !phases.some(p => Number(p.no) === 2) && !D().matches.some(m => Stats.isKO(m) && Number(m.phase_no || 1) === 1)) return null;
+        return { ...def, matches: Array(def.count).fill(null), exists: false };
+      }).filter(Boolean);
+      html += phaseSections.map(p => {
+        const rows = p.matches.map((m, i) => m
+          ? matchCard(m)
+          : `<div class="ko-waiting-slot"><strong>Confronto ${i + 1} aguardando definição</strong><span>Os clubes serão preenchidos automaticamente assim que os vencedores da fase anterior forem confirmados.</span></div>`
+        ).join("");
+        return `<section class="ko-phase-section"><div class="ko-phase-heading"><span>FASE ${p.no}</span><h2>${esc(p.label)}</h2><small>${p.exists ? p.matches.filter(Boolean).length + " confronto(s) cadastrado(s)" : "Confrontos previstos"}</small></div>${rows}</section>`;
+      }).join("");
       return html;
     },
     artilharia() {
