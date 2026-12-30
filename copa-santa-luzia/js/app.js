@@ -209,7 +209,7 @@
           return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small><div class="ko-bracket-team ${bye ? "" : "is-pending"}">${first}<b>—</b></div><div class="ko-bracket-team is-pending"><span>${second}</span><b>—</b></div></article>`;
         }
         const h = team(m.home_id), a = team(m.away_id), w = Stats.winnerOf(m);
-        const line = (club, score, id) => `<div class="ko-bracket-team ${w && w === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? badge(club) : `<span class="ko-pending-mark">CL</span>`}<span>${esc(club?.name || "Vaga da repescagem")}</span><b>${score == null ? "—" : esc(score)}</b></div>`;
+        const line = (club, score, pen, id) => `<div class="ko-bracket-team ${w && w === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? badge(club) : `<span class="ko-pending-mark">CL</span>`}<span>${esc(club?.name || "Vaga da repescagem")}</span><b class="ko-bracket-score">${score == null ? "—" : esc(score)}${pen != null ? ` <small>(${esc(pen)} pen.)</small>` : ""}</b></div>`;
         return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small>${line(h,m.home_score,m.home_id)}${line(a,m.away_score,m.away_id)}</article>`;
       };
       if (bracketPhases.length) {
