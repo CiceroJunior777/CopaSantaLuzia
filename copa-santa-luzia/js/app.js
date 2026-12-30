@@ -197,7 +197,9 @@
         }
         return html;
       }
-      const bracketPhases = phases.filter(p => p.no >= 2).map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
+      const previewPhase = Stats.koPreviewNextPhase(D());
+      const bracketPhases = [...phases.filter(p => p.no >= 2), ...(previewPhase ? [previewPhase] : [])]
+        .map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, i, pendingText = "Aguardando confronto", isRepescagemSlot = false) => {
         if (!m) {
