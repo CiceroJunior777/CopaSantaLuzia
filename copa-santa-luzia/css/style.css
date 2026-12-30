@@ -655,3 +655,13 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
 @media (max-width:560px) {
   .ko-bracket-score small { font-size: .58rem; }
 }
+
+
+/* Jogos: identificação clara das fases e dos próximos confrontos definidos */
+.games-phase-block { margin-top: 16px; }
+.games-phase-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; }
+.games-phase-heading h2 { margin:0; }
+.games-next-tag { flex:none; color:var(--accent); border-color:rgba(34,197,94,.28); background:rgba(34,197,94,.08); }
+@media(max-width:560px) {
+  .games-phase-heading { align-items:flex-start; flex-direction:column; gap:6px; }
+}
