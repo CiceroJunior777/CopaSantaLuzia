@@ -534,7 +534,9 @@
       if (t.format === "grupos" && last.no === 1 && t.ko_byes.length) {
         html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${t.ko_byes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
-      const bracketPhases = phases.filter(p => p.no >= 2).map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
+      const previewPhase = Stats.koPreviewNextPhase(D());
+      const bracketPhases = [...phases.filter(p => p.no >= 2), ...(previewPhase ? [previewPhase] : [])]
+        .map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, index, label, isRepescagemSlot = false) => {
         if (!m) {
@@ -862,7 +864,7 @@
         throw new Error("Não foi possível encaixar a repescagem: a vaga direta ou o vencedor já aparece nas oitavas. Revise a chave antes de continuar.");
       }
       if (nextRound.length === 7) {
-        await Store.add("matches", Tournament.baseMatch({ stage: "mata-mata", grp: "", phase: "Oitavas de final", phase_no: 2, round: 2, home_id: byeId, away_id: winner }));
+        await Store.add("matches", Tournament.baseMatch({ stage: "mata-mata", grp: "", phase: "Oitavas de final", phase_no: 2, round: 2, bracket_order: 7, home_id: byeId, away_id: winner }));
       } else if (nextRound.length !== 8) {
         throw new Error("A vaga da repescagem não pôde ser preenchida. Confira o chaveamento das oitavas.");
       }
