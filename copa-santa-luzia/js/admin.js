@@ -534,9 +534,10 @@
       if (t.format === "grupos" && last.no === 1 && t.ko_byes.length) {
         html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${t.ko_byes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
-      const bracketPhases = phases.filter(p => p.no >= 2);
+      const bracketPhases = phases.filter(p => p.no >= 2).map(p => p.no === 2 && t.ko_byes && t.ko_byes.length && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, index, label) => {
+        if (!m) return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor da repescagem</span><b>—</b></div></article>`;
         const home = m && team(m.home_id), away = m && team(m.away_id);
         const winner = m && Stats.winnerOf(m);
         const slot = (club, score, id, pending) => `<div class="ko-bracket-team ${winner && winner === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? `${badge(club)}<span>${esc(club.name)}</span>` : `<span>${pending || label || "Aguardando definição"}</span>`}<b>${score == null ? "—" : esc(score)}</b></div>`;
@@ -925,7 +926,6 @@
       await Store.addMany("matches", ms);
       if (isTwenty) {
         const roundMatches = Tournament.koMatches(r.directPairs, { phase: "Oitavas de final", phase_no: 2, round: 2 });
-        roundMatches.push(Tournament.baseMatch({ stage: "mata-mata", grp: "", phase: "Oitavas de final", phase_no: 2, round: 2, home_id: r.byes[0], away_id: null }));
         await Store.addMany("matches", roundMatches);
       }
       await Store.saveTournament({ ko_byes: r.byes });
@@ -1094,16 +1094,17 @@
       if (s === "concluido" && Stats.isKO(m)) {
         const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
         if (last && last.no === 1 && last.matches.every(x => x.status === "concluido" && Stats.winnerOf(x)) &&
-            t.ko_byes && t.ko_byes.length && !phases.some(x => x.no === 2)) {
+            t.ko_byes && t.ko_byes.length) {
           const winner = last.matches.map(Stats.winnerOf).find(Boolean);
-          const waiting = D().matches.find(x => Stats.isKO(x) && x.phase_no === 2 && (!x.home_id || !x.away_id));
-          if (waiting && winner) {
-            await Store.update("matches", waiting.id, waiting.home_id ? { away_id: winner } : { home_id: winner });
-          } else if (winner) {
-            throw new Error("A vaga reservada para a repescagem não foi encontrada nas oitavas. Verifique o chaveamento antes de continuar.");
+          const waitingId = t.ko_byes[0];
+          const existingRound = D().matches.filter(x => Stats.isKO(x) && x.phase_no === 2);
+          if (winner && waitingId && existingRound.length === 7) {
+            await Store.add("matches", Tournament.baseMatch({ stage: "mata-mata", grp: "", phase: "Oitavas de final", phase_no: 2, round: 2, home_id: waitingId, away_id: winner }));
+          } else if (existingRound.length !== 8) {
+            throw new Error("Não foi possível completar a vaga da repescagem. Confira se existem sete jogos planejados nas oitavas.");
           }
           await Store.saveTournament({ ko_byes: [] });
-          toast("Repescagem concluída. O vencedor foi encaixado na vaga pendente das oitavas.");
+          toast("Repescagem concluída. O vencedor foi encaixado na oitava partida das oitavas.");
           render(); return;
         }
       }
