@@ -226,11 +226,11 @@
       ]
         .map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
-      const bracketMatch = (m, i, pendingText = "Aguardando confronto", isRepescagemSlot = false) => {
+      const bracketMatch = (m, i, pendingText = "Aguardando confronto", secondPendingText = "Aguardando definição", isRepescagemSlot = false) => {
         if (!m) {
           const bye = isRepescagemSlot ? team(T().ko_byes?.[0]) : null;
           const first = bye ? `${badge(bye)}<span>${esc(bye.name)}</span>` : `<span>${esc(pendingText || "Aguardando definição")}</span>`;
-          const second = isRepescagemSlot ? "Vencedor da repescagem" : "Aguardando definição";
+          const second = isRepescagemSlot ? "Vencedor da repescagem" : secondPendingText;
           return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small><div class="ko-bracket-team ${bye ? "" : "is-pending"}">${first}<b>—</b></div><div class="ko-bracket-team is-pending"><span>${second}</span><b>—</b></div></article>`;
         }
         const h = team(m.home_id), a = team(m.away_id), w = Stats.winnerOf(m);
@@ -251,8 +251,9 @@
         const half = (p, side, entries) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${entries.map(entry => {
           const i = entry.index, m = entry.match;
           const repSlot = p.no === 2 && i === 7 && !m;
-          const label = repSlot ? "Vaga da repescagem" : `Aguardando vencedor dos jogos ${i * 2 + 1} e ${i * 2 + 2}`;
-          return bracketMatch(m, i, label, repSlot);
+          const label = repSlot ? "Vaga da repescagem" : `Vencedor do jogo ${i * 2 + 1}`;
+          const secondLabel = `Vencedor do jogo ${i * 2 + 2}`;
+          return bracketMatch(m, i, label, secondLabel, repSlot);
         }).join("")}</div></div>`;
         const left = all.map(p=>({p,g:p.matches.slice(0,Math.ceil(p.matches.length/2)).map((match,index)=>({match,index}))}));
         const right = [...all].reverse().map(p=>({p,g:p.matches.map((match,index)=>({match,index})).slice(Math.ceil(p.matches.length/2)).reverse()}));
