@@ -470,7 +470,8 @@
 
     /* ============ MATA-MATA ============ */
     matamata() {
-      const t = T(), phases = Stats.koPhases(D()), champ = Stats.champion(D(), t.ko_byes);
+      const t = T(), koByes = Array.isArray(T()?.ko_byes) ? T().ko_byes : [];
+      const phases = Stats.koPhases(D()), champ = Stats.champion(D(), koByes);
       let html = "";
       const startForm = (action, btn) => `<form data-form="${action}"><div class="form-grid">
         <label>Data e hora do 1º jogo (opcional)<input type="datetime-local" name="start"></label>
@@ -524,15 +525,15 @@
       html += `<div class="card ko-planner"><h2>Planejamento das fases</h2><p class="muted small">Defina o critério de cruzamento e mantenha clubes do mesmo grupo em lados opostos da chave até a final, sempre que a composição permitir.</p><form data-form="ko-plan"><div class="form-grid"><label>Regra dos confrontos<select name="ko_rule"><option value="cross_groups" ${t.ko_rule !== "ranking" ? "selected" : ""}>1º de um grupo × 2º de outro (cruzamento entre grupos)</option><option value="ranking" ${t.ko_rule === "ranking" ? "selected" : ""}>Ranking geral (melhor campanha × pior campanha)</option></select></label><label class="ko-plan-check"><input type="checkbox" name="avoid_same_group_until_final" value="true" ${t.avoid_same_group_until_final !== false ? "checked" : ""}> Evitar clubes do mesmo grupo antes da final</label><button class="btn">Salvar planejamento</button></div></form><p class="muted small">As fases ficam separadas abaixo como Fase 1, Fase 2 e seguintes.</p></div>`;
       const winners = last.matches.map(Stats.winnerOf);
       const resolved = winners.every(Boolean);
-      const byes = last.no === 1 ? t.ko_byes : [];
+      const byes = last.no === 1 ? koByes : [];
       const parts = [...byes, ...winners.filter(Boolean)];
       if (!champ) {
         if (!resolved) html += `<div class="warn">Conclua todos os jogos da fase <strong>${esc(last.label)}</strong> para gerar a próxima. Em caso de empate, informe os pênaltis dentro do jogo.</div>`;
         else if (parts.length >= 2) html += `<div class="card"><h2>Próxima fase: ${esc(Tournament.phaseLabel(parts.length))}</h2>
           <p class="muted small">Classificados: ${parts.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>${startForm("ko-next", "Gerar próxima fase")}</div>`;
       }
-      if (t.format === "grupos" && last.no === 1 && t.ko_byes.length) {
-        html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${t.ko_byes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
+      if (t.format === "grupos" && last.no === 1 && koByes.length) {
+        html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${koByes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
       const previewPhase = Stats.koPreviewNextPhase(D());
       const bracketPhases = [...phases.filter(p => p.no >= 2), ...(previewPhase ? [previewPhase] : [])]
@@ -540,7 +541,7 @@
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, index, label, isRepescagemSlot = false) => {
         if (!m) {
-          const bye = isRepescagemSlot ? team(t.ko_byes?.[0]) : null;
+          const bye = isRepescagemSlot ? team(koByes?.[0]) : null;
           const first = bye ? `${badge(bye)}<span>${esc(bye.name)}</span>` : `<span>${esc(label || "Aguardando definição")}</span>`;
           const second = isRepescagemSlot ? "Vencedor da repescagem" : "Aguardando definição";
           return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small><div class="ko-bracket-team ${bye ? "" : "is-pending"}">${first}<b>—</b></div><div class="ko-bracket-team is-pending"><span>${second}</span><b>—</b></div></article>`;
@@ -576,11 +577,11 @@
           <div class="ko-bracket-final">${finalPhase ? bracketRound(finalPhase, "final", finalPhase.matches.map((match, index) => ({ match, index }))) : `<div class="ko-bracket-round"><h3>FINAL</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div>`}</div>
           <div class="ko-bracket-half ko-bracket-half-right">${rightRounds.map(x => bracketRound(x.phase, "right", x.matches)).join("")}</div>
         </div></div></section>`;
-      } else if (last.no === 1 && t.ko_byes && t.ko_byes.length) {
+      } else if (last.no === 1 && koByes && koByes.length) {
         html += `<section class="card ko-bracket-wrap ko-bracket-awaiting"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Oitavas de final</h2><small>16 clubes · 8 jogos</small></div><p class="muted small">A estrutura da chave está reservada. Os confrontos serão preenchidos automaticamente quando a repescagem terminar, sem alterar os clubes já classificados.</p><div class="ko-bracket-scroll"><div class="ko-bracket ko-bracket-pending"><div class="ko-bracket-half ko-bracket-half-left"><div class="ko-bracket-round"><h3>Lado esquerdo</h3><div class="ko-bracket-round-matches">${Array.from({length:4},(_,i)=>`<article class="ko-bracket-match"><small>OITAVAS · JOGO ${i+1}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Aguardando definição</span><b>—</b></div></article>`).join("")}</div></div></div><div class="ko-bracket-final"><div class="ko-bracket-round"><h3>Final</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div></div><div class="ko-bracket-half ko-bracket-half-right"><div class="ko-bracket-round"><h3>Lado direito</h3><div class="ko-bracket-round-matches">${Array.from({length:4},(_,i)=>`<article class="ko-bracket-match"><small>OITAVAS · JOGO ${i+5}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Aguardando definição</span><b>—</b></div></article>`).join("")}</div></div></div></div></div></section>`;
       }
       html += phases.map(p => `<section class="ko-phase-section"><div class="ko-phase-heading"><span>FASE ${p.no}</span><h2>${esc(p.label)}</h2><small>${p.matches.length} confronto(s)</small></div>${matchTable(p.matches)}</section>`).join("");
-      if (last.no === 1 && t.ko_byes && t.ko_byes.length) html += `<section class="ko-phase-section ko-pending-phase"><div class="ko-phase-heading"><span>FASE 2</span><h2>Oitavas de final</h2><small>8 confrontos planejados</small></div><div class="ko-waiting-slot"><strong>1 vaga aguardando o vencedor da repescagem</strong><span>Os 15 clubes classificados diretamente já estão reservados na chave. Assim que a repescagem for concluída, o vencedor será encaixado e os 8 jogos das oitavas serão criados automaticamente.</span></div></section>`;
+      if (last.no === 1 && koByes && koByes.length) html += `<section class="ko-phase-section ko-pending-phase"><div class="ko-phase-heading"><span>FASE 2</span><h2>Oitavas de final</h2><small>8 confrontos planejados</small></div><div class="ko-waiting-slot"><strong>1 vaga aguardando o vencedor da repescagem</strong><span>Os 15 clubes classificados diretamente já estão reservados na chave. Assim que a repescagem for concluída, o vencedor será encaixado e os 8 jogos das oitavas serão criados automaticamente.</span></div></section>`;
       html += `<div style="margin-top:18px"><button class="btn danger sm" data-act="reset-ko">Refazer mata-mata (apaga esta chave)</button></div>`;
       return html;
     },
@@ -1319,7 +1320,11 @@
   /* ============ Navegação e início ============ */
   function render() {
     $("tabs").innerHTML = TABS.map(([k, l]) => `<button class="tab ${k === current ? "active" : ""}" data-tab="${k}">${l}</button>`).join("");
-    $("view").innerHTML = views[current]();
+    try { $("view").innerHTML = views[current](); }
+    catch (err) {
+      console.error("Erro ao abrir a seção " + current, err);
+      $("view").innerHTML = "<div class='card'><h2>Não foi possível abrir esta página</h2><p class='muted'>Ocorreu um erro ao carregar os dados. Atualize a página e tente novamente.</p><p class='small muted'>" + esc(err?.message || "Erro desconhecido") + "</p></div>";
+    }
   }
   $("tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
