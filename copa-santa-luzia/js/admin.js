@@ -536,9 +536,24 @@
         html += `<p class="muted small">Avançam direto (folga na 1ª fase): ${koByes.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>`;
       }
       const previewPhase = Stats.koPreviewNextPhase(D());
-      const bracketPhases = [...phases.filter(p => p.no >= 2), ...(previewPhase ? [previewPhase] : [])]
-        .map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
-      const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
+      const phaseMap = new Map(phases.filter(p => Number(p.no) >= 2).map(p => [Number(p.no), p]));
+      if (previewPhase && !phaseMap.has(Number(previewPhase.no))) phaseMap.set(Number(previewPhase.no), previewPhase);
+      const phaseSizes = { 2: 8, 3: 4, 4: 2 };
+      const phaseLabels = { 2: "Oitavas de final", 3: "Quartas de final", 4: "Semifinais" };
+      const availablePhaseNos = [...phaseMap.keys()].filter(no => no >= 2 && no <= 4);
+      const firstPhaseNo = availablePhaseNos.length ? Math.min(...availablePhaseNos) : 2;
+      const bracketPhases = [2, 3, 4].filter(no => no >= firstPhaseNo).map(no => {
+        const source = phaseMap.get(no);
+        const matches = source?.matches || [];
+        const size = phaseSizes[no];
+        return {
+          no,
+          label: phaseLabels[no],
+          matches: [...matches.slice(0, size), ...Array(Math.max(0, size - matches.length)).fill(null)],
+          preview: !source || source.preview
+        };
+      });
+      const finalPhase = phaseMap.get(5) || (previewPhase && Number(previewPhase.no) === 5 ? previewPhase : null);
       const bracketMatch = (m, index, label, isRepescagemSlot = false) => {
         if (!m) {
           const bye = isRepescagemSlot ? team(koByes?.[0]) : null;
@@ -560,18 +575,7 @@
         return bracketMatch(m, i, label, repSlot);
       }).join("")}</div></div>`;
       if (bracketPhases.length) {
-        const rounds = bracketPhases;
-        const activeRounds = rounds.filter(p => p.matches.length > 1);
-        const firstCount = activeRounds[0]?.matches.length || 0;
-        const future = [];
-        let nextCount = firstCount ? Math.floor(firstCount / 2) : 0;
-        while (nextCount >= 2) {
-          if (!activeRounds.some(p => p.matches.length === nextCount)) future.push({ label: phaseName(nextCount), matches: Array(nextCount).fill(null) });
-          nextCount = Math.floor(nextCount / 2);
-        }
-        const finalPhase = rounds.find(p => p.matches.length === 1);
-        const pendingFinal = !finalPhase;
-        const allActive = [...activeRounds, ...future];
+        const allActive = bracketPhases;
         const leftRounds = allActive.map(p => ({ phase:p, matches:p.matches.slice(0, Math.ceil(p.matches.length / 2)).map((match, index) => ({ match, index })) }));
         const rightRounds = [...allActive].reverse().map(p => ({ phase:p, matches:p.matches.map((match, index) => ({ match, index })).slice(Math.ceil(p.matches.length / 2)).reverse() }));
         html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Modelo Copa do Mundo</small></div><p class="muted small">Acompanhe os clubes dos dois lados da chave e veja o caminho pelas oitavas, quartas, semifinais e decisão.</p><div class="ko-bracket-scroll"><div class="ko-bracket">
