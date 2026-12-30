@@ -219,13 +219,25 @@
       const reservedRoundOf16 = hasRepechage && !hasRoundOf16
         ? { no: 2, label: "Oitavas de final", matches: Array(8).fill(null), preview: true }
         : null;
-      const bracketPhases = [
-        ...phases.filter(p => Number(p.no) >= 2),
-        ...(previewPhase ? [previewPhase] : []),
-        ...(!previewPhase && reservedRoundOf16 ? [reservedRoundOf16] : [])
-      ]
-        .map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
-      const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
+      const phaseMap = new Map(phases.filter(p => Number(p.no) >= 2).map(p => [Number(p.no), p]));
+      if (previewPhase && !phaseMap.has(Number(previewPhase.no))) phaseMap.set(Number(previewPhase.no), previewPhase);
+      if (reservedRoundOf16 && !phaseMap.has(2)) phaseMap.set(2, reservedRoundOf16);
+      const phaseSizes = { 2: 8, 3: 4, 4: 2 };
+      const phaseLabels = { 2: "Oitavas de final", 3: "Quartas de final", 4: "Semifinais" };
+      const availablePhaseNos = [...phaseMap.keys()].filter(no => no >= 2 && no <= 4);
+      const firstPhaseNo = availablePhaseNos.length ? Math.min(...availablePhaseNos) : 2;
+      const bracketPhases = [2, 3, 4].filter(no => no >= firstPhaseNo).map(no => {
+        const source = phaseMap.get(no);
+        const matches = source?.matches || [];
+        const size = phaseSizes[no];
+        return {
+          no,
+          label: phaseLabels[no],
+          matches: [...matches.slice(0, size), ...Array(Math.max(0, size - matches.length)).fill(null)],
+          preview: !source || source.preview
+        };
+      });
+      const finalPhase = phaseMap.get(5) || (previewPhase && Number(previewPhase.no) === 5 ? previewPhase : null);
       const bracketMatch = (m, i, pendingText = "Aguardando confronto", secondPendingText = "Aguardando definição", isRepescagemSlot = false) => {
         if (!m) {
           const bye = isRepescagemSlot ? team(T().ko_byes?.[0]) : null;
@@ -238,16 +250,7 @@
         return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small>${line(h,m.home_score,m.home_pen,m.home_id)}${line(a,m.away_score,m.away_pen,m.away_id)}</article>`;
       };
       if (bracketPhases.length) {
-        const active = bracketPhases.filter(p => p.matches.length > 1);
-        const firstCount = active[0]?.matches.length || 0;
-        const future = [];
-        let count = Math.floor(firstCount / 2);
-        while (count >= 2) {
-          if (!active.some(p => p.matches.length === count)) future.push({ label: phaseName(count), matches: Array(count).fill(null) });
-          count = Math.floor(count / 2);
-        }
-        const all = [...active, ...future];
-        const finalPhase = bracketPhases.find(p => p.matches.length === 1);
+        const all = bracketPhases;
         const half = (p, side, entries) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${entries.map(entry => {
           const i = entry.index, m = entry.match;
           const repSlot = p.no === 2 && i === 7 && !m;
