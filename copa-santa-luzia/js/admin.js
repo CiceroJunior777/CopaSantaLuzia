@@ -857,7 +857,6 @@
       return true;
     }
 
-    if (phaseNo < 2) return false;
     const nextPhaseNo = phaseNo + 1;
     if (D().matches.some(x => Stats.isKO(x) && Number(x.phase_no) === nextPhaseNo)) return false;
     const winners = phaseMatches.map(Stats.winnerOf);
