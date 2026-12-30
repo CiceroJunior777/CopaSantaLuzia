@@ -11,7 +11,7 @@
   const T = () => Store.tournament();
   const team = (id) => Store.get("teams", id);
   const player = (id) => Store.get("players", id);
-  let current = "classificacao", jf = "todos", jr = "todas", jstage = "todos";
+  let current = "classificacao", jf = "todos", jr = "todas", jstage = "grupos";
 
   function tabList() {
     const t = T();
@@ -125,30 +125,38 @@
     },
     jogos() {
       const F = { todos: () => true, ao_vivo: m => m.status === "em_andamento", proximos: m => m.status === "nao_iniciado", encerrados: m => m.status === "concluido" };
-      const stageMatches = D().matches.filter(m => jstage === "todos" || (jstage === "mata-mata") === Stats.isKO(m));
+      const hasGroups = D().matches.some(m => !Stats.isKO(m));
+      const hasKnockout = D().matches.some(m => Stats.isKO(m));
+      if ((jstage === "grupos" && !hasGroups && hasKnockout) || (jstage === "mata-mata" && !hasKnockout && hasGroups)) {
+        jstage = hasGroups ? "grupos" : "mata-mata";
+      }
+      const stageMatches = D().matches.filter(m => (jstage === "mata-mata") === Stats.isKO(m));
       const allMatches = stageMatches.filter(F[jf]);
       const groupMatches = allMatches.filter(m => !Stats.isKO(m));
       const rounds = [...new Set(D().matches.filter(m => !Stats.isKO(m)).map(m => Number(m.round) || 0))].filter(Boolean).sort((a,b) => a-b);
       if (!rounds.some(r => String(r) === String(jr))) jr = "todas";
-      const roundFilter = `<div class="toolbar" style="margin:10px 0 14px;gap:10px;align-items:center">
-        <select id="stage-filter" aria-label="Tipo de fase"><option value="todos" ${jstage === "todos" ? "selected" : ""}>Todas as fases</option><option value="grupos" ${jstage === "grupos" ? "selected" : ""}>Fase de grupos</option><option value="mata-mata" ${jstage === "mata-mata" ? "selected" : ""}>Mata-mata</option></select>
-        <label class="muted small" for="round-filter">Visualizar rodada:</label>
-        <select id="round-filter" class="input" style="max-width:220px" ${rounds.length ? "" : "disabled"}>
+      const stageSelector = `<div class="toolbar" style="margin:10px 0 14px;gap:10px;align-items:center">
+        <select id="stage-filter" aria-label="Tipo de fase">
+          ${hasGroups ? `<option value="grupos" ${jstage === "grupos" ? "selected" : ""}>Fase de grupos</option>` : ""}
+          ${hasKnockout ? `<option value="mata-mata" ${jstage === "mata-mata" ? "selected" : ""}>Mata-mata</option>` : ""}
+        </select>
+        ${jstage === "grupos" ? `<select id="round-filter" class="input" aria-label="Rodada" style="max-width:220px" ${rounds.length ? "" : "disabled"}>
           ${rounds.length
             ? `<option value="todas" ${jr === "todas" ? "selected" : ""}>Todas as rodadas</option>
               ${rounds.map(r => `<option value="${r}" ${String(jr) === String(r) ? "selected" : ""}>Rodada ${r}</option>`).join("")}`
             : '<option value="todas">Nenhuma rodada cadastrada</option>'}
-        </select></div>`;
+        </select>` : ""}
+      </div>`;
       const chips = `<div class="chips">${[["todos", "Todos"], ["ao_vivo", "🔴 Ao vivo"], ["proximos", "Não iniciados"], ["encerrados", "Concluídos"]]
         .map(([k, l]) => `<button class="chip ${jf === k ? "active" : ""}" data-jf="${k}">${l}</button>`).join("")}</div>`;
       const ms = allMatches;
-      if (!ms.length) return chips + roundFilter + empty(D().matches.length ? "Nenhum jogo nesta categoria." : "Nenhum jogo cadastrado ainda.");
+      if (!ms.length) return chips + stageSelector + empty(D().matches.length ? "Nenhum jogo nesta categoria." : "Nenhum jogo cadastrado ainda.");
       const cmp = (a, b) => (a.round || 0) - (b.round || 0) || String(a.date).localeCompare(String(b.date));
       const live = ms.filter(m => m.status === "em_andamento");
       const rest = jf === "todos" ? ms.filter(m => m.status !== "em_andamento") : ms;
       const filteredGroups = rest.filter(m => !Stats.isKO(m) && (jr === "todas" || String(m.round || 0) === String(jr))).sort(cmp);
       const km = rest.filter(Stats.isKO);
-      let html = chips + roundFilter;
+      let html = chips + stageSelector;
       if (jf === "todos" && live.length) {
         const liveVisible = live.filter(m => Stats.isKO(m) || jr === "todas" || String(m.round || 0) === String(jr));
         if (liveVisible.length) html += `<h2>🔴 Ao vivo agora</h2>` + liveVisible.map(matchCard).join("");
