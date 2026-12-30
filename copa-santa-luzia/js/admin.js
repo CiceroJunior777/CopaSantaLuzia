@@ -1092,10 +1092,10 @@
       await Store.update("matches", m.id, patch);
       // Ao concluir a repescagem, monta automaticamente as oitavas com os 15 classificados e o vencedor.
       if (s === "concluido" && Stats.isKO(m)) {
-        const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
-        if (last && last.no === 1 && last.matches.every(x => x.status === "concluido" && Stats.winnerOf(x)) &&
+        const t = T(), phases = Stats.koPhases(D()), repechage = phases.find(x => x.no === 1);
+        if (repechage && repechage.matches.every(x => x.status === "concluido" && Stats.winnerOf(x)) &&
             t.ko_byes && t.ko_byes.length) {
-          const winner = last.matches.map(Stats.winnerOf).find(Boolean);
+          const winner = repechage.matches.map(Stats.winnerOf).find(Boolean);
           const waitingId = t.ko_byes[0];
           const existingRound = D().matches.filter(x => Stats.isKO(x) && x.phase_no === 2);
           if (winner && waitingId && existingRound.length === 7) {
