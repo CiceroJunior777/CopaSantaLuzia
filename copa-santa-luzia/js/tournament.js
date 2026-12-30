@@ -222,6 +222,7 @@
   /* Fases seguintes: vencedores (e clubes que folgaram). */
   function koNextRound(teamIds, hasByes, groupById = {}, avoidSameGroup = true) {
     const ids = [...teamIds], pairs = [];
+    if (ids.some(id => !id) || new Set(ids).size !== ids.length) throw new Error("A lista de classificados contém clube repetido ou inválido. Confira os resultados antes de gerar a próxima fase.");
     if (hasByes) {
       while (ids.length >= 2) {
         const a = ids.shift();
