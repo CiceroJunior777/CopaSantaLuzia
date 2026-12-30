@@ -200,7 +200,7 @@
       const bracketPhases = phases.filter(p => p.no >= 2).map(p => p.no === 2 && T().ko_byes && T().ko_byes.length && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, i, pendingText = "Aguardando confronto") => {
-        if (!m) return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor da repescagem</span><b>—</b></div></article>`;
+        if (!m) { const bye = team(T().ko_byes?.[0]); return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small><div class="ko-bracket-team">${bye ? `${badge(bye)}<span>${esc(bye.name)}</span>` : `<span>Clube classificado</span>`}<b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor da repescagem</span><b>—</b></div></article>`; }
         const h = team(m.home_id), a = team(m.away_id), w = Stats.winnerOf(m);
         const line = (club, score, id) => `<div class="ko-bracket-team ${w && w === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? badge(club) : `<span class="ko-pending-mark">CL</span>`}<span>${esc(club?.name || "Vaga da repescagem")}</span><b>${score == null ? "—" : esc(score)}</b></div>`;
         return `<article class="ko-bracket-match"><small>JOGO ${i + 1}</small>${line(h,m.home_score,m.home_id)}${line(a,m.away_score,m.away_id)}</article>`;
@@ -216,7 +216,7 @@
         }
         const all = [...active, ...future];
         const finalPhase = bracketPhases.find(p => p.matches.length === 1);
-        const half = (p, side, games) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${games.map((m,i)=>bracketMatch(m,i)).join("")}</div></div>`;
+        const half = (p, side, games) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${games.map((m,i)=>bracketMatch(m,i,`Vencedores dos jogos ${i * 2 + 1} e ${i * 2 + 2}`)).join("")}</div></div>`;
         const left = all.map(p=>({p,g:p.matches.slice(0,Math.ceil(p.matches.length/2))}));
         const right = [...all].reverse().map(p=>({p,g:p.matches.slice(Math.ceil(p.matches.length/2)).reverse()}));
         html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Modelo Copa do Mundo</small></div><p class="muted small">Acompanhe os clubes dos dois lados da chave pelas oitavas, quartas, semifinais e decisão.</p><div class="ko-bracket-scroll"><div class="ko-bracket">
