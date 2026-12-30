@@ -889,16 +889,16 @@
     }
 
     const nextPhaseNo = phaseNo + 1;
-    if (D().matches.some(x => Stats.isKO(x) && Number(x.phase_no) === nextPhaseNo)) return false;
     // A ordem dos jogos define os encaixes da chave: vencedores dos jogos 1 e 2,
-    // 3 e 4, etc. Não refazer cruzamentos por grupo nesta etapa, pois isso desloca
-    // clubes para posições diferentes das suas chaves.
+    // 3 e 4, etc. Completa somente os confrontos ausentes, sem duplicar os já gravados.
     const orderedMatches = [...phaseMatches].sort((a, b) =>
       Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
       String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id))
     );
     for (let i = 0; i < orderedMatches.length; i++) {
-      if (orderedMatches[i].bracket_order == null) await Store.update("matches", orderedMatches[i].id, { bracket_order: i });
+      if (orderedMatches[i].bracket_order == null) {
+        orderedMatches[i] = await Store.update("matches", orderedMatches[i].id, { bracket_order: i });
+      }
     }
     const winners = orderedMatches.map(Stats.winnerOf);
     if (winners.length < 2) return false;
@@ -911,9 +911,20 @@
     }
     if (!pairs.length) return false;
     const phase = Tournament.phaseLabel(winners.length);
-    await Store.addMany("matches", Tournament.koMatches(pairs, { phase, phase_no: nextPhaseNo, round: nextPhaseNo }));
-    toast(`${phase} geradas automaticamente: os vencedores avançaram na chave.`);
-    return true;
+    const nextMatches = D().matches.filter(x => Stats.isKO(x) && Number(x.phase_no) === nextPhaseNo);
+    const missingPairs = pairs.filter(([home, away]) => !nextMatches.some(x =>
+      (x.home_id === home && x.away_id === away) || (x.home_id === away && x.away_id === home)
+    ));
+    if (missingPairs.length) {
+      const existingOrders = new Set(nextMatches.map(x => Number(x.bracket_order)).filter(Number.isFinite));
+      const newMatches = missingPairs.map(([home_id, away_id], index) => ({
+        ...Tournament.koMatches([[home_id, away_id]], { phase, phase_no: nextPhaseNo, round: nextPhaseNo })[0],
+        bracket_order: pairs.findIndex(pair => pair[0] === home_id && pair[1] === away_id),
+      }));
+      await Store.addMany("matches", newMatches);
+    }
+    if (missingPairs.length) toast(`${phase}: confronto(s) dos classificados atualizado(s) na chave.`);
+    return missingPairs.length > 0;
   }
 
   const handlers = {
