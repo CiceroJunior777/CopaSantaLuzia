@@ -147,6 +147,13 @@
         String(x.date || "").localeCompare(String(y.date || "")) || String(x.id).localeCompare(String(y.id))
       ) }));
   }
+  function phaseLabel(matchCount) {
+    const count = Number(matchCount);
+    if (count === 8) return "Quartas de final";
+    if (count === 4) return "Semifinais";
+    if (count === 2) return "Final";
+    return "Próxima fase";
+  }
   /* Prévia da próxima etapa: cada vencedor ocupa imediatamente sua vaga,
      mesmo enquanto o confronto que define o outro lado ainda está em andamento. */
   function koPreviewNextPhase(data) {
