@@ -873,13 +873,25 @@
 
     const nextPhaseNo = phaseNo + 1;
     if (D().matches.some(x => Stats.isKO(x) && Number(x.phase_no) === nextPhaseNo)) return false;
-    const winners = phaseMatches.map(Stats.winnerOf);
+    // A ordem dos jogos define os encaixes da chave: vencedores dos jogos 1 e 2,
+    // 3 e 4, etc. Não refazer cruzamentos por grupo nesta etapa, pois isso desloca
+    // clubes para posições diferentes das suas chaves.
+    const orderedMatches = [...phaseMatches].sort((a, b) =>
+      Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
+      String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id))
+    );
+    for (let i = 0; i < orderedMatches.length; i++) {
+      if (orderedMatches[i].bracket_order == null) await Store.update("matches", orderedMatches[i].id, { bracket_order: i });
+    }
+    const winners = orderedMatches.map(Stats.winnerOf);
     if (winners.length < 2) return false;
     if (winners.some(id => !id) || new Set(winners).size !== winners.length) {
       throw new Error("Há clube repetido ou vencedor indefinido nesta fase. A próxima chave não foi criada para evitar duplicações.");
     }
-    const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
-    const pairs = Tournament.koNextRound(winners, false, groupById, tournament.avoid_same_group_until_final !== false);
+    const pairs = [];
+    for (let i = 0; i < winners.length; i += 2) {
+      if (winners[i + 1]) pairs.push([winners[i], winners[i + 1]]);
+    }
     if (!pairs.length) return false;
     const phase = Tournament.phaseLabel(winners.length);
     await Store.addMany("matches", Tournament.koMatches(pairs, { phase, phase_no: nextPhaseNo, round: nextPhaseNo }));
@@ -989,13 +1001,17 @@
     },
     async "ko-next"(f) {
       const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
-      const winners = last.matches.map(Stats.winnerOf);
+      const ordered = [...last.matches].sort((a, b) =>
+        Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
+        String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id))
+      );
+      const winners = ordered.map(Stats.winnerOf);
       if (!winners.every(Boolean)) throw new Error("Conclua todos os jogos da fase atual.");
       const byes = last.no === 1 ? t.ko_byes : [];
       const parts = [...byes, ...winners];
       if (parts.length < 2) throw new Error("Não há clubes suficientes para uma nova fase.");
-      const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
-      const pairs = Tournament.koNextRound(parts, byes.length > 0, groupById, t.avoid_same_group_until_final !== false);
+      const pairs = [];
+      for (let i = 0; i < parts.length; i += 2) if (parts[i + 1]) pairs.push([parts[i], parts[i + 1]]);
       const ms = Tournament.koMatches(pairs, { phase: Tournament.phaseLabel(parts.length), phase_no: last.no + 1, round: last.no + 1 })
         .map((m, i) => ({ ...m, date: stamp(f.start, i) }));
       await Store.addMany("matches", ms);
@@ -1045,6 +1061,11 @@
       }
       if (f.home_pen !== undefined) { patch.home_pen = int(f.home_pen); patch.away_pen = int(f.away_pen); }
       await Store.update("matches", f.id, patch);
+      const updated = Store.get("matches", f.id);
+      if (Stats.isKO(updated) && updated.status === "concluido" && Stats.winnerOf(updated)) {
+        const advanced = await advanceKnockoutAfterResult(updated);
+        if (advanced) { render(); return; }
+      }
       toast("Dados do jogo salvos."); matchDialog(f.id);
     },
     async event(f) {
