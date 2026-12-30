@@ -542,19 +542,21 @@
       const bracketMatch = (m, index, label, isRepescagemSlot = false) => {
         if (!m) {
           const bye = isRepescagemSlot ? team(koByes?.[0]) : null;
-          const first = bye ? `${badge(bye)}<span>${esc(bye.name)}</span>` : `<span>${esc(label || "Aguardando definição")}</span>`;
-          const second = isRepescagemSlot ? "Vencedor da repescagem" : "Aguardando definição";
+          const firstLabel = Array.isArray(label) ? label[0] : label;
+          const first = bye ? `${badge(bye)}<span>${esc(bye.name)}</span>` : `<span>${esc(firstLabel || "Aguardando definição")}</span>`;
+          const second = isRepescagemSlot ? "Vencedor da repescagem" : (Array.isArray(label) ? label[1] : "Aguardando definição");
           return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small><div class="ko-bracket-team ${bye ? "" : "is-pending"}">${first}<b>—</b></div><div class="ko-bracket-team is-pending"><span>${second}</span><b>—</b></div></article>`;
         }
         const home = m && team(m.home_id), away = m && team(m.away_id);
         const winner = m && Stats.winnerOf(m);
-        const slot = (club, score, id, pending) => `<div class="ko-bracket-team ${winner && winner === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? `${badge(club)}<span>${esc(club.name)}</span>` : `<span>${pending || label || "Aguardando definição"}</span>`}<b>${score == null ? "—" : esc(score)}</b></div>`;
-        return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small>${slot(home, m?.home_score, m?.home_id, "Vencedor da fase anterior")}${slot(away, m?.away_score, m?.away_id, "Vencedor da fase anterior")}${m && m.home_pen != null && m.away_pen != null ? `<em>Pênaltis: ${esc(m.home_pen)} × ${esc(m.away_pen)}</em>` : ""}</article>`;
+        const slot = (club, score, id, pending) => `<div class="ko-bracket-team ${winner && winner === id ? "is-winner" : ""} ${!club ? "is-pending" : ""}">${club ? `${badge(club)}<span>${esc(club.name)}</span>` : `<span>${pending || "Aguardando definição"}</span>`}<b>${score == null ? "—" : esc(score)}</b></div>`;
+        const pendingLabels = Array.isArray(label) ? label : ["Aguardando definição", "Aguardando definição"];
+        return `<article class="ko-bracket-match"><small>JOGO ${index + 1}</small>${slot(home, m?.home_score, m?.home_id, pendingLabels[0])}${slot(away, m?.away_score, m?.away_id, pendingLabels[1])}${m && m.home_pen != null && m.away_pen != null ? `<em>Pênaltis: ${esc(m.home_pen)} × ${esc(m.away_pen)}</em>` : ""}</article>`;
       };
       const bracketRound = (p, side, entries) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${entries.map(entry => {
         const i = entry.index, m = entry.match;
         const repSlot = p.no === 2 && i === 7 && !m;
-        const label = repSlot ? "Vaga da repescagem" : `Aguardando vencedor dos jogos ${i * 2 + 1} e ${i * 2 + 2}`;
+        const label = repSlot ? "Vaga da repescagem" : [`Vencedor do jogo ${i * 2 + 1}`, `Vencedor do jogo ${i * 2 + 2}`];
         return bracketMatch(m, i, label, repSlot);
       }).join("")}</div></div>`;
       if (bracketPhases.length) {
