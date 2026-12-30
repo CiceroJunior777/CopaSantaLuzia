@@ -176,7 +176,7 @@
           const list = km.filter(m => Number(m.phase_no || 1) === n)
             .sort((a, b) => Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
               String(a.date || "").localeCompare(String(b.date || "")));
-          const phaseTitle = list.find(m => m.phase)?.phase || "Mata-mata";
+          const phaseTitle = ({ 1: "Repescagem", 2: "Oitavas de final", 3: "Quartas de final", 4: "Semifinais", 5: "Final" }[n]) || list.find(m => m.phase)?.phase || "Mata-mata";
           const nextDefined = list.find(m => m.status === "nao_iniciado" && m.home_id && m.away_id);
           html += `<section class="games-phase-block">
             <div class="games-phase-heading"><h2>${esc(phaseTitle)}</h2>${nextDefined ? '<span class="tag games-next-tag">Próximo confronto definido</span>' : ""}</div>
