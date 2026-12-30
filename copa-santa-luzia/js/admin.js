@@ -857,7 +857,11 @@
       const winner = Stats.winnerOf(phaseMatches[0]);
       const byeId = tournament.ko_byes[0];
       const nextRound = D().matches.filter(x => Stats.isKO(x) && Number(x.phase_no) === 2);
-      if (winner && byeId && nextRound.length === 7) {
+      const occupiedIds = nextRound.flatMap(x => [x.home_id, x.away_id]);
+      if (!winner || !byeId || winner === byeId || occupiedIds.includes(byeId) || occupiedIds.includes(winner)) {
+        throw new Error("Não foi possível encaixar a repescagem: a vaga direta ou o vencedor já aparece nas oitavas. Revise a chave antes de continuar.");
+      }
+      if (nextRound.length === 7) {
         await Store.add("matches", Tournament.baseMatch({ stage: "mata-mata", grp: "", phase: "Oitavas de final", phase_no: 2, round: 2, home_id: byeId, away_id: winner }));
       } else if (nextRound.length !== 8) {
         throw new Error("A vaga da repescagem não pôde ser preenchida. Confira o chaveamento das oitavas.");
@@ -871,6 +875,9 @@
     if (D().matches.some(x => Stats.isKO(x) && Number(x.phase_no) === nextPhaseNo)) return false;
     const winners = phaseMatches.map(Stats.winnerOf);
     if (winners.length < 2) return false;
+    if (winners.some(id => !id) || new Set(winners).size !== winners.length) {
+      throw new Error("Há clube repetido ou vencedor indefinido nesta fase. A próxima chave não foi criada para evitar duplicações.");
+    }
     const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
     const pairs = Tournament.koNextRound(winners, false, groupById, tournament.avoid_same_group_until_final !== false);
     if (!pairs.length) return false;
