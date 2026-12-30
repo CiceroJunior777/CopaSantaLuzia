@@ -197,7 +197,7 @@
         }
         return html;
       }
-      const bracketPhases = phases.filter(p => p.no >= 2).map(p => p.no === 2 && T().ko_byes && T().ko_byes.length && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
+      const bracketPhases = phases.filter(p => p.no >= 2).map(p => p.no === 2 && p.matches.length === 7 ? { ...p, matches: [...p.matches, null] } : p);
       const phaseName = count => count === 8 ? "Oitavas de final" : count === 4 ? "Quartas de final" : count === 2 ? "Semifinais" : "Final";
       const bracketMatch = (m, i, pendingText = "Aguardando confronto", isRepescagemSlot = false) => {
         if (!m) {
@@ -221,9 +221,14 @@
         }
         const all = [...active, ...future];
         const finalPhase = bracketPhases.find(p => p.matches.length === 1);
-        const half = (p, side, games) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${games.map((m,i)=>bracketMatch(m,i,p.no === 2 && i === 7 && T().ko_byes?.length ? "Vaga da repescagem" : `Vencedores dos jogos ${i * 2 + 1} e ${i * 2 + 2}`, p.no === 2 && i === 7 && !!T().ko_byes?.length)).join("")}</div></div>`;
-        const left = all.map(p=>({p,g:p.matches.slice(0,Math.ceil(p.matches.length/2))}));
-        const right = [...all].reverse().map(p=>({p,g:p.matches.slice(Math.ceil(p.matches.length/2)).reverse()}));
+        const half = (p, side, entries) => `<div class="ko-bracket-round ko-bracket-${side}"><h3>${esc(p.label)}</h3><div class="ko-bracket-round-matches">${entries.map(entry => {
+          const i = entry.index, m = entry.match;
+          const repSlot = p.no === 2 && i === 7 && !m;
+          const label = repSlot ? "Vaga da repescagem" : `Aguardando vencedor dos jogos ${i * 2 + 1} e ${i * 2 + 2}`;
+          return bracketMatch(m, i, label, repSlot);
+        }).join("")}</div></div>`;
+        const left = all.map(p=>({p,g:p.matches.slice(0,Math.ceil(p.matches.length/2)).map((match,index)=>({match,index}))}));
+        const right = [...all].reverse().map(p=>({p,g:p.matches.map((match,index)=>({match,index})).slice(Math.ceil(p.matches.length/2)).reverse()}));
         html += `<section class="card ko-bracket-wrap"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Caminho até a final</h2><small>Modelo Copa do Mundo</small></div><p class="muted small">Acompanhe os clubes dos dois lados da chave pelas oitavas, quartas, semifinais e decisão.</p><div class="ko-bracket-scroll"><div class="ko-bracket">
           <div class="ko-bracket-half ko-bracket-half-left">${left.map(x=>half(x.p,"left",x.g)).join("")}</div>
           <div class="ko-bracket-final">${finalPhase ? half(finalPhase,"final",finalPhase.matches) : `<div class="ko-bracket-round"><h3>FINAL</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div>`}</div>
