@@ -856,7 +856,7 @@
     const tournament = T();
     const phaseNo = Number(match.phase_no || 1);
     const phaseMatches = D().matches.filter(x => Stats.isKO(x) && Number(x.phase_no || 1) === phaseNo);
-    if (!phaseMatches.length || !phaseMatches.every(x => x.status === "concluido" && Stats.winnerOf(x))) return false;
+    if (!phaseMatches.length) return false;
 
     if (phaseNo === 1 && tournament.ko_byes?.length) {
       const winner = Stats.winnerOf(phaseMatches[0]);
@@ -900,14 +900,15 @@
         orderedMatches[i] = await Store.update("matches", orderedMatches[i].id, { bracket_order: i });
       }
     }
-    const winners = orderedMatches.map(Stats.winnerOf);
-    if (winners.length < 2) return false;
-    if (winners.some(id => !id) || new Set(winners).size !== winners.length) {
-      throw new Error("Há clube repetido ou vencedor indefinido nesta fase. A próxima chave não foi criada para evitar duplicações.");
+    const winners = orderedMatches.map(m => m.status === "concluido" ? Stats.winnerOf(m) : null);
+    if (winners.filter(Boolean).length < 2) return false;
+    const qualified = winners.filter(Boolean);
+    if (new Set(qualified).size !== qualified.length) {
+      throw new Error("Há clube repetido entre os vencedores desta fase. O próximo confronto não foi criado para evitar duplicações.");
     }
     const pairs = [];
     for (let i = 0; i < winners.length; i += 2) {
-      if (winners[i + 1]) pairs.push([winners[i], winners[i + 1]]);
+      if (winners[i] && winners[i + 1]) pairs.push([winners[i], winners[i + 1]]);
     }
     if (!pairs.length) return false;
     const phase = Tournament.phaseLabel(winners.length);
