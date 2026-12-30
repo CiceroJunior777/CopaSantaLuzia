@@ -147,6 +147,35 @@
         String(x.date || "").localeCompare(String(y.date || "")) || String(x.id).localeCompare(String(y.id))
       ) }));
   }
+  /* Prévia da próxima etapa: cada vencedor ocupa imediatamente sua vaga,
+     mesmo enquanto o confronto que define o outro lado ainda está em andamento. */
+  function koPreviewNextPhase(data) {
+    const phases = koPhases(data);
+    const last = phases[phases.length - 1];
+    if (!last || Number(last.no) < 2) return null;
+    if (phases.some(p => Number(p.no) === Number(last.no) + 1)) return null;
+    const ordered = [...last.matches].sort((a, b) =>
+      Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
+      String(a.date || "").localeCompare(String(b.date || "")) ||
+      String(a.id || "").localeCompare(String(b.id || ""))
+    );
+    if (ordered.length < 2) return null;
+    const matches = [];
+    for (let i = 0; i < ordered.length; i += 2) {
+      const first = winnerOf(ordered[i]);
+      const second = ordered[i + 1] ? winnerOf(ordered[i + 1]) : null;
+      if (first || second) matches.push({
+        id: "preview-" + last.no + "-" + Math.floor(i / 2),
+        stage: "mata-mata", phase: phaseLabel(ordered.length), phase_no: Number(last.no) + 1,
+        round: Number(last.no) + 1, bracket_order: Math.floor(i / 2),
+        home_id: first, away_id: second, home_score: null, away_score: null,
+        home_pen: null, away_pen: null, status: "nao_iniciado", preview: true
+      });
+      else matches.push(null);
+    }
+    return matches.some(Boolean) ? { no: Number(last.no) + 1, label: phaseLabel(ordered.length), matches, preview: true } : null;
+  }
+
   function champion(data, byes) {
     const ph = koPhases(data), last = ph[ph.length - 1];
     if (!last || last.matches.length !== 1 || (byes && byes.length)) return null;
@@ -193,7 +222,7 @@
 
   window.Stats = {
     DEFAULT_TB, TB_INFO, normTB, finished, started, isKO, winnerOf, benefitTeam, scoreFromEvents,
-    groupTable, standingsByGroup, qualifiers, koPhases, champion,
+    groupTable, standingsByGroup, qualifiers, koPhases, koPreviewNextPhase, champion,
     playerSummary, scorers, cards, hanging, suspended
   };
 })();
