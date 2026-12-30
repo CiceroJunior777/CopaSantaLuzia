@@ -253,7 +253,7 @@
   }
 
   const koMatches = (pairs, { phase, phase_no, round }) =>
-    pairs.map(([h, a]) => baseMatch({ stage: "mata-mata", grp: "", phase, phase_no, round, home_id: h, away_id: a }));
+    pairs.map(([h, a], bracket_order) => baseMatch({ stage: "mata-mata", grp: "", phase, phase_no, round, bracket_order, home_id: h, away_id: a }));
 
   window.Tournament = { shuffle, drawGroups, validateGroups, roundRobin, groupMatches, phaseLabel, koFirstRound, koNextRound, koMatches, baseMatch, fmtLocal, groupName };
 })();
