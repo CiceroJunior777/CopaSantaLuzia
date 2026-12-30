@@ -582,7 +582,23 @@
       } else if (last.no === 1 && koByes && koByes.length) {
         html += `<section class="card ko-bracket-wrap ko-bracket-awaiting"><div class="ko-phase-heading"><span>CHAVEAMENTO</span><h2>Oitavas de final</h2><small>16 clubes · 8 jogos</small></div><p class="muted small">A estrutura da chave está reservada. Os confrontos serão preenchidos automaticamente quando a repescagem terminar, sem alterar os clubes já classificados.</p><div class="ko-bracket-scroll"><div class="ko-bracket ko-bracket-pending"><div class="ko-bracket-half ko-bracket-half-left"><div class="ko-bracket-round"><h3>Lado esquerdo</h3><div class="ko-bracket-round-matches">${Array.from({length:4},(_,i)=>`<article class="ko-bracket-match"><small>OITAVAS · JOGO ${i+1}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Aguardando definição</span><b>—</b></div></article>`).join("")}</div></div></div><div class="ko-bracket-final"><div class="ko-bracket-round"><h3>Final</h3><article class="ko-bracket-match ko-bracket-final-placeholder"><small>DECISÃO</small><div class="ko-bracket-team is-pending"><span>Vencedor do lado esquerdo</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Vencedor do lado direito</span><b>—</b></div></article></div></div><div class="ko-bracket-half ko-bracket-half-right"><div class="ko-bracket-round"><h3>Lado direito</h3><div class="ko-bracket-round-matches">${Array.from({length:4},(_,i)=>`<article class="ko-bracket-match"><small>OITAVAS · JOGO ${i+5}</small><div class="ko-bracket-team is-pending"><span>Clube classificado</span><b>—</b></div><div class="ko-bracket-team is-pending"><span>Aguardando definição</span><b>—</b></div></article>`).join("")}</div></div></div></div></div></section>`;
       }
-      html += phases.map(p => `<section class="ko-phase-section"><div class="ko-phase-heading"><span>FASE ${p.no}</span><h2>${esc(p.label)}</h2><small>${p.matches.length} confronto(s)</small></div>${matchTable(p.matches)}</section>`).join("");
+      const standardPhases = [
+        { no: 3, label: "Quartas de final", count: 4 },
+        { no: 4, label: "Semifinais", count: 2 },
+        { no: 5, label: "Final", count: 1 }
+      ];
+      const phaseSections = [...phases];
+      standardPhases.forEach(def => {
+        if (!phaseSections.some(p => Number(p.no) === def.no)) {
+          phaseSections.push({ no: def.no, label: def.label, matches: Array(def.count).fill(null), placeholder: true });
+        }
+      });
+      phaseSections.sort((a, b) => Number(a.no) - Number(b.no));
+      html += phaseSections.map(p => {
+        const name = standardPhases.find(x => x.no === Number(p.no))?.label || p.label;
+        const rows = p.matches.map((m, i) => m ? matchTable([m]) : `<div class="ko-waiting-slot"><strong>Confronto ${i + 1} aguardando definição</strong><span>Os clubes serão preenchidos automaticamente assim que os vencedores da fase anterior forem confirmados.</span></div>`).join("");
+        return `<section class="ko-phase-section"><div class="ko-phase-heading"><span>FASE ${p.no}</span><h2>${esc(name)}</h2><small>${p.placeholder ? "Confrontos previstos" : p.matches.length + " confronto(s)"}</small></div>${rows}</section>`;
+      }).join("");
       if (last.no === 1 && koByes && koByes.length) html += `<section class="ko-phase-section ko-pending-phase"><div class="ko-phase-heading"><span>FASE 2</span><h2>Oitavas de final</h2><small>8 confrontos planejados</small></div><div class="ko-waiting-slot"><strong>1 vaga aguardando o vencedor da repescagem</strong><span>Os 15 clubes classificados diretamente já estão reservados na chave. Assim que a repescagem for concluída, o vencedor será encaixado e os 8 jogos das oitavas serão criados automaticamente.</span></div></section>`;
       html += `<div style="margin-top:18px"><button class="btn danger sm" data-act="reset-ko">Refazer mata-mata (apaga esta chave)</button></div>`;
       return html;
