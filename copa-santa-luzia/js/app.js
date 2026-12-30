@@ -11,7 +11,7 @@
   const T = () => Store.tournament();
   const team = (id) => Store.get("teams", id);
   const player = (id) => Store.get("players", id);
-  let current = "classificacao", jf = "todos", jr = "todas";
+  let current = "classificacao", jf = "todos", jr = "todas", jstage = "todos";
 
   function tabList() {
     const t = T();
@@ -125,11 +125,13 @@
     },
     jogos() {
       const F = { todos: () => true, ao_vivo: m => m.status === "em_andamento", proximos: m => m.status === "nao_iniciado", encerrados: m => m.status === "concluido" };
-      const allMatches = D().matches.filter(F[jf]);
+      const stageMatches = D().matches.filter(m => jstage === "todos" || (jstage === "mata-mata") === Stats.isKO(m));
+      const allMatches = stageMatches.filter(F[jf]);
       const groupMatches = allMatches.filter(m => !Stats.isKO(m));
       const rounds = [...new Set(D().matches.filter(m => !Stats.isKO(m)).map(m => Number(m.round) || 0))].filter(Boolean).sort((a,b) => a-b);
       if (!rounds.some(r => String(r) === String(jr))) jr = "todas";
       const roundFilter = `<div class="toolbar" style="margin:10px 0 14px;gap:10px;align-items:center">
+        <select id="stage-filter" aria-label="Tipo de fase"><option value="todos" ${jstage === "todos" ? "selected" : ""}>Todas as fases</option><option value="grupos" ${jstage === "grupos" ? "selected" : ""}>Fase de grupos</option><option value="mata-mata" ${jstage === "mata-mata" ? "selected" : ""}>Mata-mata</option></select>
         <label class="muted small" for="round-filter">Visualizar rodada:</label>
         <select id="round-filter" class="input" style="max-width:220px" ${rounds.length ? "" : "disabled"}>
           ${rounds.length
@@ -390,6 +392,7 @@
 
   $("view").addEventListener("change", (e) => {
     if (e.target.id === "round-filter") { jr = e.target.value; render(); }
+    if (e.target.id === "stage-filter") { jstage = e.target.value; jr = "todas"; render(); }
   });
 
   setInterval(async () => {
