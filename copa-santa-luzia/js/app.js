@@ -163,9 +163,17 @@
         html += empty(jr === "todas" ? "Nenhum jogo da fase de grupos nesta categoria." : `Nenhum jogo da Rodada ${jr} nesta categoria.`);
       }
       if (km.length) {
-        [...new Set(km.map(m => m.phase_no || 1))].sort((a, b) => a - b).forEach(n => {
-          const list = km.filter(m => (m.phase_no || 1) === n);
-          html += `<h2 style="margin-top:14px">${esc(list[0].phase || "Mata-mata")}</h2>` + list.map(matchCard).join("");
+        const phases = [...new Set(km.map(m => Number(m.phase_no || 1)))].sort((a, b) => a - b);
+        phases.forEach(n => {
+          const list = km.filter(m => Number(m.phase_no || 1) === n)
+            .sort((a, b) => Number(a.bracket_order ?? 999999) - Number(b.bracket_order ?? 999999) ||
+              String(a.date || "").localeCompare(String(b.date || "")));
+          const phaseTitle = list.find(m => m.phase)?.phase || "Mata-mata";
+          const nextDefined = list.find(m => m.status === "nao_iniciado" && m.home_id && m.away_id);
+          html += `<section class="games-phase-block">
+            <div class="games-phase-heading"><h2>${esc(phaseTitle)}</h2>${nextDefined ? '<span class="tag games-next-tag">Próximo confronto definido</span>' : ""}</div>
+            ${list.map(matchCard).join("")}
+          </section>`;
         });
       }
       return html;
