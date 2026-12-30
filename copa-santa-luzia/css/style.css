@@ -608,7 +608,7 @@ label:has(>[data-sponsor-logo-input]) .sponsor-upload-preview img{
 /* Chaveamento estilo Copa do Mundo — mata-mata administrativo */
 .ko-bracket-wrap{overflow:hidden}
 .ko-bracket-scroll{width:100%;overflow-x:auto;padding:12px 2px 18px;scrollbar-width:thin}
-.ko-bracket{min-width:1480px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(210px,.72fr) minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:24px}
+.ko-bracket{min-width:1480px;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.72fr) minmax(0,1fr);align-items:stretch;gap:24px}
 .ko-bracket-half{display:flex;align-items:stretch;gap:22px;min-width:0}
 .ko-bracket-half-left{justify-content:flex-end}
 .ko-bracket-half-right{justify-content:flex-start}
