@@ -909,7 +909,13 @@
           return row ? { id: row.team.id, name: row.team.name, grp: g.group, p: row.p, v: row.v, sg: row.sg, gp: row.gp, reds: row.reds, yellows: row.yellows } : null;
         }).filter(Boolean).sort(compare).slice(0, 2);
         if (fourths.length !== 2) throw new Error("Não foi possível identificar os dois melhores quartos colocados.");
-        r = { pairs: [[fourths[0].id, fourths[1].id]], byes: q2.map(x => x.id), size: 16 };
+        const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
+        const directIds = q2.map(x => x.id);
+        const directPairs = Tournament.koNextRound(directIds, true, groupById, t.avoid_same_group_until_final !== false);
+        const pairedIds = new Set(directPairs.flat());
+        const waitingId = directIds.find(id => !pairedIds.has(id));
+        if (!waitingId || directPairs.length !== 7) throw new Error("Não foi possível montar as sete partidas e a vaga pendente das oitavas.");
+        r = { pairs: [[fourths[0].id, fourths[1].id]], byes: [waitingId], size: 16, directPairs };
       } else {
         r = Tournament.koFirstRound(q2, fromGroups, t.ko_rule || "cross_groups");
       }
@@ -917,8 +923,13 @@
       const ms = Tournament.koMatches(r.pairs, { phase: firstLabel, phase_no: 1, round: 1 })
         .map((m, i) => ({ ...m, date: stamp(f.start, i) }));
       await Store.addMany("matches", ms);
+      if (isTwenty) {
+        const roundMatches = Tournament.koMatches(r.directPairs, { phase: "Oitavas de final", phase_no: 2, round: 2 });
+        roundMatches.push(Tournament.baseMatch({ stage: "mata-mata", grp: "", phase: "Oitavas de final", phase_no: 2, round: 2, home_id: r.byes[0], away_id: null }));
+        await Store.addMany("matches", roundMatches);
+      }
       await Store.saveTournament({ ko_byes: r.byes });
-      toast(isTwenty ? "Repescagem gerada. Os 15 classificados aguardam o vencedor para completar as oitavas." : `${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
+      toast(isTwenty ? "Chave das oitavas criada. Sete jogos estão definidos e uma vaga aguarda o vencedor da repescagem." : `${firstLabel} gerada. ${r.byes.length ? r.byes.length + " clube(s) avançam direto à " + Tournament.phaseLabel(r.size / 2).toLowerCase() + "." : ""}`);
       } finally { hideLoading(); }
     },
     async "ko-plan"(f) {
@@ -1084,14 +1095,15 @@
         const t = T(), phases = Stats.koPhases(D()), last = phases[phases.length - 1];
         if (last && last.no === 1 && last.matches.every(x => x.status === "concluido" && Stats.winnerOf(x)) &&
             t.ko_byes && t.ko_byes.length && !phases.some(x => x.no === 2)) {
-          const winners = last.matches.map(Stats.winnerOf);
-          const parts = [...t.ko_byes, ...winners];
-          const groupById = Object.fromEntries(D().teams.map(club => [club.id, club.grp || ""]));
-          const pairs = Tournament.koNextRound(parts, true, groupById, t.avoid_same_group_until_final !== false);
-          const next = Tournament.koMatches(pairs, { phase: Tournament.phaseLabel(parts.length), phase_no: 2, round: 2 });
-          await Store.addMany("matches", next);
+          const winner = last.matches.map(Stats.winnerOf).find(Boolean);
+          const waiting = D().matches.find(x => Stats.isKO(x) && x.phase_no === 2 && (!x.home_id || !x.away_id));
+          if (waiting && winner) {
+            await Store.update("matches", waiting.id, waiting.home_id ? { away_id: winner } : { home_id: winner });
+          } else if (winner) {
+            throw new Error("A vaga reservada para a repescagem não foi encontrada nas oitavas. Verifique o chaveamento antes de continuar.");
+          }
           await Store.saveTournament({ ko_byes: [] });
-          toast("Repescagem concluída. O vencedor foi encaixado e as oitavas foram geradas automaticamente.");
+          toast("Repescagem concluída. O vencedor foi encaixado na vaga pendente das oitavas.");
           render(); return;
         }
       }
