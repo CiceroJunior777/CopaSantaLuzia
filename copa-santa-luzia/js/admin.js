@@ -242,6 +242,7 @@
     d.setHours(d.getHours() + i * 2);
     return Tournament.fmtLocal(d);
   };
+  const koPhaseTitle = (m) => ({ 1: m.phase || "Repescagem", 2: "Oitavas de final", 3: "Quartas de final", 4: "Semifinais", 5: "Final" }[Number(m.phase_no || 1)] || m.phase || "Mata-mata");
   const cmpMatch = (a, b) => (Number(Stats.isKO(a)) - Number(Stats.isKO(b))) || ((a.phase_no || 0) - (b.phase_no || 0)) ||
     ((a.round || 0) - (b.round || 0)) || String(a.date).localeCompare(String(b.date));
   const roundConflict = (m, round) => !Stats.isKO(m) && D().matches.some(x => x.id !== m.id && !Stats.isKO(x) && x.round === round &&
@@ -269,7 +270,7 @@
     const ko = Stats.isKO(m);
     const pens = m.home_pen != null && m.away_pen != null ? ` <span class="muted small">(${esc(m.home_pen)}-${esc(m.away_pen)} pên.)</span>` : "";
     return `<tr>
-      <td class="l">${ko ? `<span class="tag">${esc(m.phase)}</span>` :
+      <td class="l">${ko ? `<span class="tag">${esc(koPhaseTitle(m))}</span>` :
         `${m.grp ? `<span class="tag">G${esc(m.grp)}</span> ` : ""}<input class="inl n" type="number" min="1" value="${esc(m.round ?? "")}" data-inline="round" data-id="${m.id}" title="Rodada">`}</td>
       <td class="l"><input class="inl" type="datetime-local" value="${esc(localDateTimeValue(m.date))}" data-inline="date" data-id="${m.id}"></td>
       <td class="l">${esc(team(m.home_id)?.name || "?")} x ${esc(team(m.away_id)?.name || "?")}</td>
@@ -529,7 +530,7 @@
       const parts = [...byes, ...winners.filter(Boolean)];
       if (!champ) {
         if (!resolved) html += `<div class="warn">Conclua todos os jogos da fase <strong>${esc(last.label)}</strong> para gerar a próxima. Em caso de empate, informe os pênaltis dentro do jogo.</div>`;
-        else if (parts.length >= 2) html += `<div class="card"><h2>Próxima fase: ${esc(Tournament.phaseLabel(parts.length))}</h2>
+        else if (parts.length >= 2) html += `<div class="card"><h2>Próxima fase: ${esc(({ 2: "Oitavas de final", 3: "Quartas de final", 4: "Semifinais", 5: "Final" }[last.no + 1] || Tournament.phaseLabel(parts.length)))}</h2>
           <p class="muted small">Classificados: ${parts.map(id => esc(team(id)?.name || "?")).join(", ")}.</p>${startForm("ko-next", "Gerar próxima fase")}</div>`;
       }
       if (t.format === "grupos" && last.no === 1 && koByes.length) {
@@ -931,7 +932,7 @@
       if (winners[i] && winners[i + 1]) pairs.push([winners[i], winners[i + 1]]);
     }
     if (!pairs.length) return false;
-    const phase = Tournament.phaseLabel(winners.length);
+    const phase = ({ 2: "Oitavas de final", 3: "Quartas de final", 4: "Semifinais", 5: "Final" }[nextPhaseNo] || Tournament.phaseLabel(winners.length));
     const nextMatches = D().matches.filter(x => Stats.isKO(x) && Number(x.phase_no) === nextPhaseNo);
     const missingPairs = pairs.filter(([home, away]) => !nextMatches.some(x =>
       (x.home_id === home && x.away_id === away) || (x.home_id === away && x.away_id === home)
