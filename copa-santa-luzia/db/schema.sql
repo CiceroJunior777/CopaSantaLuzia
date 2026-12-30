@@ -53,6 +53,7 @@ create table matches (
   grp         text default '',            -- grupo (fase de grupos)
   phase       text,                       -- "Fase de grupos", "Semifinal", "Final"...
   phase_no    int default 0,              -- 0 = grupos; 1, 2, 3... = fases do mata-mata
+  bracket_order int,                      -- posição estável do confronto na chave do mata-mata
   round       int,                        -- rodada
   date        timestamptz,                -- data e hora (editáveis)
   home_id     uuid not null references teams(id) on delete cascade,
